@@ -12,11 +12,11 @@
     "grass_available": true,
     "grass_bin": "C:\\Users\\ASUS\\AppData\\Local\\Programs\\OSGeo4W\\bin\\grass85.bat",
     "git_available": true,
-    "free_disk_gb": 258.12
+    "free_disk_gb": 258.08
   },
-  "current_completed_phase": 0,
-  "next_phase": 1,
-  "status": "PHASE_0_COMPLETE",
+  "current_completed_phase": 1,
+  "next_phase": 2,
+  "status": "PHASE_1_COMPLETE",
   "pending_manual_actions": [],
   "required_external_artifacts": [],
   "phase_history": [
@@ -25,6 +25,13 @@
       "completed_at": "2026-11-24T13:50:00+05:30",
       "summary": "Core infrastructure initialized: Docker PostGIS 16-3.4 running, 6 spatial tables and 4 GIST indexes active, terrasql_reader security verified, PyTorch CUDA active on RTX 3050, Groq gpt-oss-120b ping verified, 6/6 pytests passed.",
       "tests_passed": 6,
+      "tests_failed": 0
+    },
+    {
+      "phase": 1,
+      "completed_at": "2026-11-24T15:06:00+05:30",
+      "summary": "Sub-meter GeoTIFF and OSMnx 2.x pipeline: auto UTM calculation, Esri TMS (bengaluru_peenya, 0.581m GSD, UTM 43N) and Planetary Computer NAIP (houston_tanks, 0.600m GSD, UTM 15N) rasters created, live OSM waterways (13), roads (364), and buildings (672) ingested into PostGIS, 4/4 Phase 1 pytests passed (10/10 total regression).",
+      "tests_passed": 4,
       "tests_failed": 0
     }
   ]

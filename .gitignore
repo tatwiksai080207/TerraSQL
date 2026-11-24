@@ -18,6 +18,7 @@ htmlcov/
 *.egg-info/
 dist/
 build/
+cache/
 
 # Project data and checkpoints (downloaded/generated during execution)
 data/
