@@ -1,0 +1,33 @@
+# Environment variables
+.env
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Project data and checkpoints (downloaded/generated during execution)
+data/
+checkpoints/
+outputs/
+*.gpkg-journal
+*.log
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,31 @@
+{
+  "pc_specs": {
+    "os": "Windows 10 / 11 (AMD64)",
+    "cpu": "AMD Ryzen 7 (Family 25 Model 68 Stepping 1, AuthenticAMD)",
+    "ram_gb": 15.26,
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "gpu_vram_gb": 4.0,
+    "cuda_available": true,
+    "python_version": "3.11.9",
+    "docker_available": true,
+    "docker_running": true,
+    "grass_available": true,
+    "grass_bin": "C:\\Users\\ASUS\\AppData\\Local\\Programs\\OSGeo4W\\bin\\grass85.bat",
+    "git_available": true,
+    "free_disk_gb": 258.12
+  },
+  "current_completed_phase": 0,
+  "next_phase": 1,
+  "status": "PHASE_0_COMPLETE",
+  "pending_manual_actions": [],
+  "required_external_artifacts": [],
+  "phase_history": [
+    {
+      "phase": 0,
+      "completed_at": "2026-11-24T13:50:00+05:30",
+      "summary": "Core infrastructure initialized: Docker PostGIS 16-3.4 running, 6 spatial tables and 4 GIST indexes active, terrasql_reader security verified, PyTorch CUDA active on RTX 3050, Groq gpt-oss-120b ping verified, 6/6 pytests passed.",
+      "tests_passed": 6,
+      "tests_failed": 0
+    }
+  ]
+}
