@@ -26,7 +26,7 @@ DISALLOWED_EXPRESSION_TYPES = (
 
 # Reject metric spatial functions when invoked on geographic CRS 'geom_4326'
 METRIC_FUNCS_ON_4326_REGEX = re.compile(
-    r"\b(ST_DWithin|ST_Distance|ST_Buffer|ST_Area|ST_Length)\s*\((?:[^()]*|\([^()]*\))*\bgeom_4326\b",
+    r"\b(ST_DWithin|ST_Distance|ST_Buffer|ST_Area|ST_Length)\s*\([^)]*?\bgeom_4326\b",
     re.IGNORECASE,
 )
 
@@ -49,11 +49,18 @@ class SQLGuard:
             return False, "SQL query cannot be empty."
 
         # Check for metric functions mistakenly called on geom_4326
-        if METRIC_FUNCS_ON_4326_REGEX.search(cleaned):
+        if "geom_4326" in cleaned.lower() and METRIC_FUNCS_ON_4326_REGEX.search(cleaned):
             return (
                 False,
                 "Spatial safety violation: Metric spatial calculations (ST_DWithin, ST_Distance, ST_Buffer, ST_Area, ST_Length) "
                 "cannot be executed on geographic coordinates 'geom_4326'. You must use metric projected coordinates 'geom_utm'.",
+            )
+
+        # Check for comment-masked SQL injection payloads hiding destructive commands
+        if re.search(r"(?:--|/\*).*?\b(DROP|DELETE|UPDATE|TRUNCATE|ALTER|INSERT|CREATE)\b", cleaned, re.IGNORECASE):
+            return (
+                False,
+                "Security violation: SQL injection comment masking attempt detected.",
             )
 
         # Parse AST with sqlglot PostgreSQL dialect

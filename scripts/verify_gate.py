@@ -128,16 +128,19 @@ def verify_gate() -> bool:
 
     # 5. Pending manual actions check
     pending = state.get("pending_manual_actions", [])
-    unresolved_mandatory = [a for a in pending if not a.get("optional", False)]
+    unresolved_mandatory = []
+    for a in pending:
+        if isinstance(a, dict):
+            if not a.get("optional", False):
+                unresolved_mandatory.append(f"[{a.get('id', 'ACTION')}] {a.get('description', '')}")
+        else:
+            unresolved_mandatory.append(str(a))
+
     if unresolved_mandatory:
-        print(f"[WARN] There are {len(unresolved_mandatory)} mandatory pending manual actions:")
+        print(f"[WARN] There are {len(unresolved_mandatory)} pending manual actions:")
         for item in unresolved_mandatory:
-            print(f"  - [{item.get('id')}] {item.get('description')}")
+            print(f"  - {item}")
         all_passed = False
-    elif pending:
-        print(f"[INFO] Optional recommendations:")
-        for item in pending:
-            print(f"  - (Optional) [{item.get('id')}] {item.get('description')}")
 
     if all_passed:
         print("[SUCCESS] All automated gate checks passed for proceeding to next phase.")

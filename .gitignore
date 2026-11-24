@@ -23,7 +23,14 @@ cache/
 # Project data and checkpoints (downloaded/generated during execution)
 data/
 checkpoints/
-outputs/
+outputs/*
+!outputs/rq1_miou_ablation.png
+!outputs/rq1_qualitative_grid.png
+!outputs/rq2_topology_latency.png
+!outputs/rq3_sql_accuracy.png
+!outputs/rq1_vision_benchmarks.csv
+!outputs/rq2_topology_latency.csv
+!outputs/rq3_text2sql_results.csv
 *.gpkg-journal
 *.log
 

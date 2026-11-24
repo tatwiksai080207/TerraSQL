@@ -35,6 +35,8 @@ class SQLResponse(BaseModel):
     retries: int = 0
     rows: List[Dict[str, Any]] = Field(default_factory=list)
     row_count: int = 0
+    llm_latency_ms: float = 0.0
+    postgis_latency_ms: float = 0.0
 
 
 class SpatialAssociationRule(BaseModel):
@@ -54,7 +56,10 @@ class PipelineResponse(BaseModel):
     plan: QueryPlan
     sql: str
     row_count: int
-    execution_time_ms: float
+    execution_time_ms: float = 0.0
+    total_latency_ms: float = 0.0
+    llm_latency_ms: float = 0.0
+    postgis_latency_ms: float = 0.0
     explain_analyze: Optional[Dict[str, Any]] = None
     geojson: Dict[str, Any] = Field(default_factory=lambda: {"type": "FeatureCollection", "features": []})
     association_rules: List[SpatialAssociationRule] = Field(default_factory=list)

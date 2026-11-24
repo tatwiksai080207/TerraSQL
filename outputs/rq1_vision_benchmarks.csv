@@ -1,0 +1,7 @@
+dataset,mode,miou,precision,recall,f1,latency_ms_per_image,peak_vram_gb
+LoveDA,remoteclip_sliding,0.1774,0.3502,0.2649,0.2572,3104.7,4.31
+LoveDA,gdino_sam,0.3693,0.4062,0.92,0.5203,1075.7,4.31
+LoveDA,terrasql_hybrid,0.3881,0.4834,0.7288,0.5299,1522.2,4.31
+DIOR,remoteclip_sliding,0.2883,0.4533,0.4245,0.3944,2044.1,7.33
+DIOR,gdino_sam,0.3409,0.4118,0.5836,0.4415,570.0,7.33
+DIOR,terrasql_hybrid,0.3776,0.4633,0.5189,0.4526,710.1,7.33

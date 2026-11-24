@@ -95,6 +95,9 @@ class GeoAgentOrchestrator:
             sql=sql_resp.sql,
             row_count=sql_resp.row_count,
             execution_time_ms=elapsed_ms,
+            total_latency_ms=elapsed_ms,
+            llm_latency_ms=sql_resp.llm_latency_ms,
+            postgis_latency_ms=sql_resp.postgis_latency_ms,
             geojson=geojson_payload,
             association_rules=rules,
         )

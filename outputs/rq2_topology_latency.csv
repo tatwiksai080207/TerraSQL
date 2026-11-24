@@ -1,0 +1,7 @@
+dataset_regime,method,cleaning_time_sec,feature_count,validity_pct,total_vertices,avg_vertices_per_polygon,vertex_reduction_pct,sliver_count,seq_scan_latency_ms,gist_index_latency_ms,speedup_factor
+Real AOI (Houston Tanks),raw,0.035,1,100.0,257,257.0,0.0,0,3.554,0.281,12.65
+Real AOI (Houston Tanks),python_morph,0.121,1,100.0,20,20.0,92.22,0,0.459,0.197,2.33
+Real AOI (Houston Tanks),grass_vclean,6.504,1,100.0,18,18.0,93.0,0,0.393,0.176,2.23
+Synthetic Noise Stress Test,raw,0.408,3300,100.0,19828,6.0,0.0,3277,578.426,0.322,1796.35
+Synthetic Noise Stress Test,python_morph,0.048,23,100.0,267,11.6,98.65,0,3.893,0.249,15.63
+Synthetic Noise Stress Test,grass_vclean,6.461,34,100.0,502,14.8,97.47,4,7.421,0.382,19.43
