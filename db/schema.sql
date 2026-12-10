@@ -93,5 +93,6 @@ CREATE INDEX IF NOT EXISTS idx_vlm_geom_utm ON vlm_extracted_features USING GIST
 CREATE INDEX IF NOT EXISTS idx_vlm_aoi_class ON vlm_extracted_features (aoi_id, class_label, cleaning_mode);
 
 GRANT USAGE ON SCHEMA public TO terrasql_reader;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO terrasql_reader;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO terrasql_reader;
+GRANT SELECT ON aois, osm_waterways, osm_roads, osm_buildings,
+                vlm_extracted_features, extraction_cache_log
+TO terrasql_reader;

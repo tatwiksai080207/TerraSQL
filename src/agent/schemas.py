@@ -23,6 +23,14 @@ class QueryPlan(BaseModel):
         default=False,
         description="True if unmapped targets are not yet cached in vlm_extracted_features",
     )
+    cache_hit: Optional[bool] = Field(
+        default=None,
+        description="True if all unmapped targets were satisfied by cached extraction entries (including 0-feature results)",
+    )
+    zero_detection_targets: List[str] = Field(
+        default_factory=list,
+        description="Targets cached with zero detected features under active configuration",
+    )
     reasoning: str = Field(default="", description="Chain-of-thought planning reasoning")
 
 
@@ -33,8 +41,11 @@ class SQLResponse(BaseModel):
     guard_error: Optional[str] = None
     execution_error: Optional[str] = None
     retries: int = 0
+    columns: List[str] = Field(default_factory=list)
     rows: List[Dict[str, Any]] = Field(default_factory=list)
     row_count: int = 0
+    scalar_result: Optional[Any] = None
+    explain_analyze: Optional[Dict[str, Any]] = None
     llm_latency_ms: float = 0.0
     postgis_latency_ms: float = 0.0
 
@@ -44,18 +55,29 @@ class SpatialAssociationRule(BaseModel):
     antecedent: str = Field(description="Target feature class A (e.g. storage tank)")
     consequent: str = Field(description="Context reference layer B (e.g. osm_waterways)")
     predicate: str = Field(description="Clementini spatial predicate (e.g. ST_DWithin 500m, ST_Intersects)")
-    support_pct: float = Field(description="Percentage of total population satisfying the rule")
-    confidence_pct: float = Field(description="Conditional probability: P(Predicate(A, B) | A)")
+    antecedent_count: int = Field(default=0, description="Total count of antecedent features |A|")
+    consequent_count: int = Field(default=0, description="Total count of consequent reference features |B|")
+    matched_count: int = Field(default=0, description="Count of antecedent features satisfying predicate |A intersect_pred B|")
+    universe_count: int = Field(default=0, description="Total AOI entity universe N across layers")
+    support_pct: float = Field(description="Support P(A and Predicate(A, B)) across AOI entity universe (%)")
+    confidence_pct: float = Field(description="Conditional probability: P(Predicate(A, B) | A) (%)")
+    lift: float = Field(default=1.0, description="Lift ratio measuring spatial association strength over uniform chance")
     interpretation: str = Field(description="Academic human-readable interpretation of the rule")
 
 
 class PipelineResponse(BaseModel):
-    """End-to-end response delivered to Web API and Leafmap UI."""
+    """End-to-end response delivered to Web API and React Workspace."""
     query: str
     aoi_id: str
     plan: QueryPlan
     sql: str
     row_count: int
+    columns: List[str] = Field(default_factory=list)
+    rows: List[Dict[str, Any]] = Field(default_factory=list)
+    scalar_result: Optional[Any] = None
+    warnings: List[str] = Field(default_factory=list)
+    guard_error: Optional[str] = None
+    execution_error: Optional[str] = None
     execution_time_ms: float = 0.0
     total_latency_ms: float = 0.0
     llm_latency_ms: float = 0.0

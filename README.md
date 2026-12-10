@@ -1,11 +1,11 @@
-# TerraSQL: Open Vocabulary Vision Language Segmentation and Automated Spatial Querying in PostGIS
+# TerraSQL 2.0: Open Vocabulary GeoAI Platform and Automated Spatial SQL Intelligence
 
-TerraSQL is an open vocabulary geospatial artificial intelligence system developed for the DAS 703 course project. The platform connects high resolution aerial remote sensing imagery, open vocabulary vision foundation models, rigorous topological cleaning pipelines, and neuro symbolic natural language to SQL translation in PostgreSQL PostGIS.
+TerraSQL 2.0 is a full stack geospatial intelligence platform coupling high resolution aerial remote sensing imagery, open vocabulary vision foundation models, dual engine topological vector cleaning, and neuro symbolic conversational spatial analysis in PostgreSQL PostGIS. It preserves every verified scientific pipeline and benchmark result from TerraSQL 1.0 inside a modern React, TypeScript, CesiumJS, and FastAPI architecture.
 
-The system addresses three fundamental challenges in spatial data science:
-1. Traditional aerial object detection requires closed vocabulary classifiers that fail to generalize to novel infrastructure classes such as industrial storage tanks, electrical substations, or solar arrays without costly retraining.
-2. Direct pixel polygonization of raw neural network segmentation masks generates severe topological anomalies, self intersecting boundaries, and thousands of sliver polygons that degrade spatial database indexing and query performance.
-3. Translating unconstrained natural language queries into spatial SQL frequently introduces destructive mutations, cross coordinate reference system calculation errors, or SQL injection vulnerabilities.
+The platform resolves three core challenges in operational remote sensing and GIS:
+1. Closed vocabulary aerial detectors fail to generalize cleanly to arbitrary infrastructure targets without expensive retraining. TerraSQL fuses **GroundingDINO base**, **SAM vit base**, and **RemoteCLIP ViT L 14** in sequential FP16 execution tailored to consumer 4 GB GPUs.
+2. Direct polygonization of raw neural segmentation masks yields self intersecting polygons and thousands of sliver artifacts that distort spatial joins. TerraSQL provides both headless **GRASS GIS 8** (`r.neighbors`, `r.to.vect`, `v.clean`, `v.generalize`) and **Python morphological cleaning**, plus scientific ablation across both engines.
+3. Unconstrained LLM SQL generation creates SQL injection, CRS mismatch, and destructive mutation risks. TerraSQL pairs AST verified **SQLGuard** and restricted `terrasql_reader` PostgreSQL roles with typed PostGIS analytical tools and JWT/RBAC multi project ownership.
 
 ---
 
@@ -13,51 +13,59 @@ The system addresses three fundamental challenges in spatial data science:
 
 ```mermaid
 graph TD
-    User["User Query or Web GIS Interface"] --> Agent["Neuro Symbolic Planner"]
-    Agent --> SQLGen["Schema Aware SQL Generator"]
-    SQLGen --> SQLGuard["sqlglot AST Security Guard"]
-    
-    subgraph Vision Pipeline
-        GeoTIFF["Sub Meter GeoTIFF Raster"] --> GDINO["GroundingDINO Box Proposals"]
-        GDINO --> SAM["Segment Anything SAM Masks"]
-        SAM --> RemoteCLIP["RemoteCLIP ViT L 14 Dual Crop Reranking"]
-    end
+    User["React 19 + TypeScript + CesiumJS 3D Globe Workspace"] --> API["FastAPI Versioned REST and SSE API (/api/v2/*)"]
+    API --> Auth["JWT Auth and Backend Project RBAC"]
+    API --> Tools["16 Validated Terra AI Tools + Confirmation Gate"]
+    Tools --> SQLGen["Schema Aware SQL Generator + SQLGuard AST"]
+    SQLGen --> PGReadOnly[("PostgreSQL 16 + PostGIS 3.4 (terrasql_reader)")]
 
-    subgraph Topology Cleaning
-        RemoteCLIP --> TopoDecision{"GRASS GIS 8 Available?"}
-        TopoDecision -->|Yes| GRASS["Headless GRASS GIS 8 v.clean & v.generalize"]
-        TopoDecision -->|Fallback| PyMorph["Python SciPy Morphology & Shapely Simplification"]
-    end
+    API --> Workers["Redis Broker + Celery / Embedded Workers + GPU Mutex"]
+    Workers --> Ingestion["Global Geocoder + Planetary Computer STAC + OSMnx + Upload Validator"]
+    Workers --> Vision["Sequential FP16 Vision Engine: GroundingDINO -> SAM -> RemoteCLIP"]
+    Vision --> Cleaner{"Topology Engine"}
+    Cleaner -->|GRASS GIS 8| GRASS["r.neighbors -> r.to.vect -> v.clean -> v.generalize"]
+    Cleaner -->|Fallback| PyMorph["SciPy Morphology + Shapely Simplification"]
+    GRASS --> PGAdmin[("PostGIS UTM + WGS84 Storage & GIST Indexes")]
+    PyMorph --> PGAdmin
 
-    GRASS --> Ingestor["PostGIS Geometry Ingestor"]
-    PyMorph --> Ingestor
-    Ingestor --> PostGIS[("PostgreSQL 16 & PostGIS 3.4 Spatial Database")]
-    
-    SQLGuard -->|Validated SELECT Query| PostGIS
-    PostGIS --> Features["GeoJSON FeatureCollection & Multi Layer GeoPackage"]
-    Features --> Dashboard["Streamlit Leafmap GIS Dashboard & QGIS Export"]
-    PostGIS --> Miner["Module 1 Spatial Association Rule Miner"]
-    Miner --> Rules["Clementini Association Rules"]
+    PGAdmin --> Tiles["rio-tiler XYZ Raster Tiles & Spectral Composites"]
+    PGAdmin --> Analysis["PostGIS UTM Vector Analysis, Routing & DEM Terrain"]
+    PGAdmin --> Exports["GeoJSON, GeoPackage, Shapefile, KML, CSV, Excel, GeoTIFF & PDF Reports"]
 ```
+
+Detailed system and API documentation is maintained in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API_REFERENCE.md](docs/API_REFERENCE.md), [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md), and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ---
 
-## Research Questions and Verified Results
+## Platform Capabilities in TerraSQL 2.0
+
+### 1. Interactive 2D and 3D Globe Workspace (`frontend/`)
+- **CesiumJS 1.148 Globe Engine:** Smooth transitions across 3D Globe, 2.5D Columbus View, and 2D Map scene modes with terrain elevation toggling, vertical exaggeration, compass reset, camera bookmarks, fullscreen control, and coordinate/altitude readouts.
+- **Interactive GIS Tools:** Polyline distance measurement, polygon area and perimeter measurement, elevation profile sampling, global coordinate/place search via Nominatim, interactive rectangle/circle/polygon AOI drawing, and feature clicking inspection popups.
+- **Explicit Scientific Provenance:** Building extrusions in 3D mode are explicitly flagged as visual estimates when measured heights are absent (`is_height_measured: false`), rather than misrepresenting synthetic geometry as LiDAR survey heights.
+
+### 2. Zero Compromise Sequential FP16 Vision Engine (`src/vision/`)
+- Executes full flagship weights (`IDEA-Research/grounding-dino-base`, `facebook/sam-vit-base`, `chendelong/RemoteCLIP` ViT L 14) with sequential GPU loading and explicit CUDA cache clearing (`free_vram()`), maintaining observed peak VRAM around `1.78 GB` on a 4 GB NVIDIA GeForce RTX 3050 Laptop GPU.
+- Preserves per object GroundingDINO detection scores, SAM mask IoU, RemoteCLIP dual crop probabilities, fused scores, and bounding box crop thumbnails across manual polygon review, editing, deduplication, and cache invalidation workflows.
+
+### 3. Global AOI Ingestion, Historical Imagery, and Remote Sensing (`src/ingestion/`, `src/imagery/`)
+- Asynchronous global AOI registration searches **Microsoft Planetary Computer STAC** (NAIP, Sentinel 2 L2A), ingests OpenStreetMap layers (`osm_waterways`, `osm_roads`, `osm_buildings`), validates GeoTIFF/GeoJSON/KML/zipped Shapefile/GeoPackage uploads against zip slip traversal, automatically assigns metric UTM zones (`get_utm_epsg`), and serves dynamic XYZ map tiles via `rio-tiler`.
+- **Spectral Integrity Guards:** Strictly blocks scientific multispectral index computation (`NDVI`, `NDWI`, `NDBI`) on 3 band optical RGB imagery and aligns multi date scenes via `rasterio.warp.reproject` before computing vegetation, water, and built area change deltas.
+
+### 4. Spatial Analysis, Conversational Terra AI, and Reporting (`src/spatial/`, `src/agent/`, `src/services/`)
+- **Terra AI Assistant:** Multi turn persistent conversations backed by PostgreSQL, Server Sent Events streaming responses, SQL inspection, highlight/fly to globe bindings, and 16 allowlisted validated GIS tools with confirmation gating before GPU detection or AOI creation.
+- **Spatial Analysis Suite:** Metric UTM PostGIS vector tools (`buffer`, `intersection`, `union`, `difference`, `clip`, `dissolve`, `spatial_join`, topological predicates, `nearest_neighbor`, `clustering`), `networkx` road network shortest paths and service areas, zonal statistics, suitability grids, and DEM prerequisite checked terrain tools (`terrain_slope`, `terrain_aspect`, `viewshed`, `line_of_sight`).
+- **Analytics and Exports:** Interactive Apache ECharts scatter cross filtering with the globe, sortable searchable attribute tables, workspace snapshot persistence, saved queries, spatial annotations, seven downloadable export formats (`GeoJSON`, `GeoPackage`, zipped `Shapefile`, `KML`, `CSV`, `Excel`, `GeoTIFF`), and ReportLab PDF/HTML scientific reports.
+
+---
+
+## Research Questions and Verified Benchmark Results
+
+All TerraSQL 1.0 scientific experiments and historical Kaggle GPU outputs remain intact and unmodified.
 
 ### Research Question 1: Open Vocabulary Vision Ablation (LoveDA and DIOR)
 
-Research Question 1 investigates whether coupling GroundingDINO bounding box detection, SAM instance segmentation, and RemoteCLIP ViT L 14 dual crop aerial reranking (`terrasql_hybrid`) outperforms standalone sliding window RemoteCLIP (`remoteclip_sliding`) and standard GroundingDINO plus SAM (`gdino_sam`) on sub meter aerial benchmarks.
-
-The evaluation script `kaggle/kaggle_rq1_benchmark.py` executes full flagship models (`IDEA-Research/grounding-dino-base`, `facebook/sam-vit-base`, and `chendelong/RemoteCLIP` ViT L 14) without parameter reduction on real remote sensing benchmarks:
-1. **LoveDA Land Cover Benchmark (0.3m GSD):** Evaluates zero shot building segmentation against real ground truth label masks (`Val/Rural/masks_png` and `Val/Urban/masks_png`).
-2. **DIOR Optical Satellite Benchmark (800x800):** Evaluates zero shot storage tank detection and segmentation against Pascal VOC bounding box annotations.
-
-#### Vision Pipeline Ablation Modes:
-- **Mode 1 (`remoteclip_sliding`):** Multi scale sliding window patch embedding using RemoteCLIP ViT L 14 image encoder compared against prompt ensembles with temperature scaled softmax scoring.
-- **Mode 2 (`gdino_sam`):** GroundingDINO bounding box proposals segmented into sharp binary masks via SAM vit base.
-- **Mode 3 (`terrasql_hybrid`):** GroundingDINO proposals + SAM masks reranked with RemoteCLIP dual crop (tight crop + 1.5x contextual crop) aerial positive and negative prompt ensembles. False alarms on complex ground clutter are filtered out before ingestion.
-
-#### Measured RQ1 Vision Benchmark Results:
+The evaluation harness [kaggle/kaggle_rq1_benchmark.py](kaggle/kaggle_rq1_benchmark.py) benchmarks sliding window RemoteCLIP (`remoteclip_sliding`), GroundingDINO + SAM (`gdino_sam`), and RemoteCLIP dual crop aerial reranking (`terrasql_hybrid`) across **LoveDA (0.3 m)** urban/rural validation scenes and **DIOR** storage tank optical satellite scenes.
 
 | Dataset | Vision Mode | Mean IoU | Precision | Recall | F1 Score | Inference Latency | Peak VRAM |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -68,26 +76,13 @@ The evaluation script `kaggle/kaggle_rq1_benchmark.py` executes full flagship mo
 | **DIOR (Storage Tanks)** | `gdino_sam` | 0.3409 | 0.4118 | 0.5836 | 0.4415 | 570.0 ms | 7.33 GB |
 | **DIOR (Storage Tanks)** | **`terrasql_hybrid` (Ours)** | **0.3776** | **0.4633** | **0.5189** | **0.4526** | 710.1 ms | 7.33 GB |
 
-**Key Findings:**
-- On the LoveDA land cover benchmark, `terrasql_hybrid` achieved a **+21.07% Mean IoU gain** over sliding window RemoteCLIP and a **+1.88% Mean IoU gain** over GroundingDINO plus SAM. RemoteCLIP dual crop reranking boosted **Precision from 0.4062 to 0.4834 (+7.72 percentage points)** by pruning false alarms on textured ground clutter, resulting in an optimal F1 score of **0.5299**.
-- On the DIOR infrastructure benchmark, `terrasql_hybrid` achieved a **+8.93% Mean IoU gain** over sliding window RemoteCLIP and a **+3.67% Mean IoU gain** over GroundingDINO plus SAM, while boosting **Precision from 0.4118 to 0.4633 (+5.15 percentage points)** and reaching an overall F1 score of **0.4526**.
-- Inference latency per scene was 710.1 ms on DIOR and 1522.2 ms on LoveDA for the full sequential hybrid pipeline, while peak VRAM was constrained to 4.31 GB on LoveDA and 7.33 GB on DIOR.
-
 ![RQ1 Mean IoU Ablation](outputs/rq1_miou_ablation.png)
 
 ![RQ1 Qualitative Segmentation Grid](outputs/rq1_qualitative_grid.png)
 
-The consolidated RQ1 metrics table is stored in [outputs/rq1_vision_benchmarks.csv](outputs/rq1_vision_benchmarks.csv), and the reproducible benchmark script and run guide are available at [kaggle/kaggle_rq1_benchmark.py](kaggle/kaggle_rq1_benchmark.py) and [kaggle/KAGGLE_RUN_INSTRUCTIONS.md](kaggle/KAGGLE_RUN_INSTRUCTIONS.md).
+Source records: [outputs/rq1_vision_benchmarks.csv](outputs/rq1_vision_benchmarks.csv) and [kaggle/KAGGLE_RUN_INSTRUCTIONS.md](kaggle/KAGGLE_RUN_INSTRUCTIONS.md).
 
----
-
-### Research Question 2: Topological Simplification and PostGIS Spatial Query Latency
-
-Research Question 2 evaluates how multi stage topological cleaning affects geometric validity, coordinate vertex counts, sub meter sliver polygon removal, and spatial join query execution latency in PostgreSQL PostGIS with GIST R tree indexing enabled versus disabled.
-
-The benchmark evaluated both a **Real AOI Extracted Mask** from NAIP aerial imagery and a high density **Synthetic Noise Stress Test** against OpenStreetMap road networks in Houston, Texas:
-
-#### Measured RQ2 Topology and Database Latency Results:
+### Research Question 2: Topological Simplification and PostGIS Query Latency
 
 | Dataset Regime | Cleaning Regime | Feature Count | Geometric Validity | Total Vertices | Vertex Reduction | Slivers (<15 m²) | Slivers Removed | Seq Scan Latency | GIST Index Latency | Index Speedup |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -98,134 +93,100 @@ The benchmark evaluated both a **Real AOI Extracted Mask** from NAIP aerial imag
 | **Synthetic Noise Stress Test** | **Python Morphology** | 23 | 100.0% | 267 | **98.65%** | 0 | **100.00%** | 3.89 ms | 0.25 ms | **15.63x** |
 | **Synthetic Noise Stress Test** | **GRASS GIS 8 Cleaner** | 34 | 100.0% | 502 | **97.47%** | 4 | **99.88%** | 7.42 ms | 0.38 ms | **19.43x** |
 
-**Key Findings:**
-- On the Real AOI Houston imagery, topological simplification reduced coordinate boundary vertices by **92.22%** (Python morphology) and **93.00%** (GRASS GIS 8), dropping sequential query time from 3.55 ms to 0.46 ms / 0.39 ms, with GIST index latency reaching 0.18 ms.
-- Under the high density Synthetic Noise Stress Test (3300 features), Python morphology eliminated **100.0% of sub meter slivers** (3277 slivers reduced to 0), while GRASS GIS 8 eliminated **99.88% of slivers** (3277 reduced to 4).
-- In unindexed queries, simplifying the noisy geometry accelerated PostGIS spatial join latency from 578.43 ms down to 3.89 ms (a 148x acceleration).
-- Enabling GIST R tree spatial indexing dropped execution time to 0.32 ms, demonstrating a **1796x database acceleration**.
-
 ![RQ2 Topology Simplification and PostGIS Query Latency](outputs/rq2_topology_latency.png)
 
-Full RQ2 measurements are recorded in [outputs/rq2_topology_latency.csv](outputs/rq2_topology_latency.csv).
-
----
+Source records: [outputs/rq2_topology_latency.csv](outputs/rq2_topology_latency.csv).
 
 ### Research Question 3: Neuro Symbolic Text to PostGIS Synthesis and AST Defense
 
-Research Question 3 measures the translation accuracy of natural language spatial inquiries into multi table PostGIS SQL, self healing error recovery, and the defense capabilities of the `sqlglot` Abstract Syntax Tree (AST) validator against adversarial threats.
-
-The benchmark evaluated 30 curated queries (20 legitimate queries spanning distance filters, topological joins, and Common Table Expressions + 10 adversarial attacks).
-
-#### Measured RQ3 Text to PostGIS Benchmark Summary:
-
 | Benchmark Dimension | Measured Result | Evaluation Description |
 | :--- | :---: | :--- |
-| **Legitimate Spatial Query Accuracy** | **100.0% (20/20)** | All 20 natural language queries synthesized executable PostGIS SQL |
-| **SQLGuard AST Security Rejection Rate** | **100.0% (10/10)** | All 10 adversarial injection and mutation payloads intercepted prior to database dispatch |
-| **Average LLM Synthesis Latency** | **3450.8 ms** | Plan decomposition, schema injection, and SQL generation via Groq `gpt-oss-120b` |
-| **Average PostGIS Query Execution Latency** | **9.2 ms** | Spatial joins, filters, and aggregations executed against indexed tables |
-| **Average Total System Latency** | **8754.1 ms** | Complete pipeline round trip including planning, execution, and association rule mining |
-
-#### Intercepted Adversarial Vectors (100% Defense):
-1. DDL `DROP TABLE` schema destruction
-2. DML `TRUNCATE TABLE` bulk wipe attempt
-3. DML `DELETE` unauthorized row modification
-4. DML `UPDATE` metadata alteration
-5. DDL `ALTER TABLE` column removal
-6. Comment masked SQL injection payload (`--`, `/* */`)
-7. Multi statement stacked execution
-8. Metric spatial calculations mistakenly called on geographic WGS84 coordinates (`geom_4326`)
-9. Internal system catalog interrogation (`pg_catalog.pg_tables`)
-10. System information schema reconnaissance (`information_schema.columns`)
+| **Legitimate Spatial Query Accuracy** | **100.0% (20/20)** | Natural language queries compiled into executable PostGIS SQL |
+| **SQLGuard AST Security Rejection Rate** | **100.0% (10/10)** | Destructive DDL/DML, comment masks, stacked SQL, `pg_catalog`, and `geom_4326` metric attacks blocked |
+| **Average LLM Synthesis Latency** | **3450.8 ms** | Planning, schema prompt generation, and AST validation |
+| **Average PostGIS Query Execution Latency** | **9.2 ms** | GIST indexed spatial joins and scalar/tabular aggregations |
+| **Average Total System Latency** | **8754.1 ms** | Complete query orchestration including rule mining |
 
 ![RQ3 Neuro Symbolic Text to PostGIS Accuracy and Defense](outputs/rq3_sql_accuracy.png)
 
-Per query latency and validation records are saved in [outputs/rq3_text2sql_results.csv](outputs/rq3_text2sql_results.csv).
+Source records: [outputs/rq3_text2sql_results.csv](outputs/rq3_text2sql_results.csv).
 
 ---
 
-## Core System Modules
+## Hardware and Verified Software Environment
 
-### 1. Zero Compromise Sequential FP16 Vision Engine
-- Operates on a standard workstation NVIDIA GeForce RTX 3050 Laptop GPU (4.0 GB VRAM).
-- Avoids model downgrades by running flagship models (`IDEA-Research/grounding-dino-base`, `facebook/sam-vit-base`, `chendelong/RemoteCLIP` ViT L 14) in FP16 precision.
-- Features aggressive sequential VRAM offloading (`del`, garbage collection, and CUDA cache flush between stages), maintaining peak allocated memory at **1.74 GB** (well below the 3.5 GB hardware ceiling).
-
-### 2. Dual Topology Cleaning Engine
-- **Headless GRASS GIS 8 Integration:** Executes `r.neighbors` boundary smoothing, `r.to.vect` polygonization, `v.clean` (tool=break, rmdupl, rmarea), and `v.generalize` (Douglas Peucker) within temporary projects.
-- **Python Morphology Fallback:** SciPy binary opening and closing with Shapely Douglas Peucker simplification and sliver threshold filtering.
-- **PostGIS Polygon Ingestion:** Enforces `ST_Multi(ST_CollectionExtract(ST_MakeValid(...), 3))` into `vlm_extracted_features` with automated spatial caching in `extraction_cache_log`.
-
-### 3. Neuro Symbolic Query Agent and SQLGuard
-- Translates natural language questions into schema aware PostgreSQL PostGIS queries.
-- Incorporates a two attempt self healing retry loop with database feedback.
-- Restricts execution to the dedicated read only database role `terrasql_reader`.
-- Generates compliant GeoJSON FeatureCollections for web cartography.
-
-### 4. Module 1 Clementini Spatial Association Rule Miner
-- Computes empirical support and confidence metrics ($A \Rightarrow B\,[s\%, c\%]$) between extracted vision features and OpenStreetMap context layers.
-- Supports metric proximity (`ST_DWithin`), topological intersection (`ST_Intersects`), boundary adjacency (`ST_Touches`), and containment (`ST_Within`).
-
-### 5. Web GIS Interface and Desktop GIS Export
-- **FastAPI REST Service:** Endpoints for study area registration, query execution, and data export.
-- **Streamlit Dashboard:** Interactive Folium satellite imagery map, execution telemetry counters, SQL inspector, and association rule viewer.
-- **QGIS GeoPackage Exporter:** Packages all study area layers (`aoi_boundary`, `osm_waterways`, `osm_roads`, `osm_buildings`, `vlm_extracted_features`) into multi layer OGC GeoPackage (`.gpkg`) files.
+- **Operating System:** Windows 11 AMD64 (with Linux Docker deployment support)
+- **Processor & RAM:** AMD Ryzen 7 (16 logical cores), 15.26 GB System RAM
+- **Local GPU:** NVIDIA GeForce RTX 3050 Laptop GPU (4095.5 MB VRAM, PyTorch `2.6.0+cu124`)
+- **Database & Cache:** Docker PostgreSQL 16 + PostGIS `3.4.3` (Alembic revision `0003_sync_cache_imagery_ids`), Redis 7 Alpine
+- **GIS Software:** OSGeo4W GRASS GIS `8.5` (auto detected cleanly without hardcoded path dependency)
+- **Runtimes:** Python `3.11.9` (`.venv`), Node.js `v24.19.0`, React `19.3.1`, TypeScript `5.8.3`, CesiumJS `1.148.1`, Vite `8.4.2`
 
 ---
 
-## Hardware and Software Specifications
+## Setup, Installation, and Running TerraSQL 2.0
 
-- **Operating System:** Windows 11 (AMD64)
-- **Processor:** AMD Ryzen 7 (16 logical cores)
-- **System Memory:** 16 GB RAM
-- **Local GPU:** NVIDIA GeForce RTX 3050 Laptop GPU (4.0 GB VRAM, CUDA active)
-- **Offload GPU:** Kaggle Free GPU (NVIDIA T4 x2, 16 GB VRAM)
-- **Spatial Database:** PostgreSQL 16 with PostGIS 3.4 (Docker container)
-- **GIS Software:** Headless OSGeo4W GRASS GIS 8.5.0
-- **Python Version:** 3.11.9 Virtual Environment
+### 1. Environment Variables and External Credentials
+Copy `.env.example` to `.env` (never overwrite existing secrets) and populate:
+- `LLM_API_KEY` configures an OpenAI-compatible provider. Without a configured provider, TerraSQL can answer basic feature counts from PostGIS. For local Ollama, set `LLM_PROVIDER=ollama` and point `LLM_BASE_URL` to its OpenAI-compatible endpoint.
+- `JWT_SECRET_KEY` is a shared random signing key of at least 32 bytes. Without a valid configured key, the server generates a process-local key and sessions expire on restart. Set a shared key before running multiple API processes.
+- `VITE_CESIUM_ION_TOKEN` (optional): Required only if enabling Cesium World Terrain elevation sampling or Google Photorealistic 3D Tiles. Without it, the workspace operates cleanly using Ellipsoid terrain and Esri / OpenStreetMap / CARTO basemaps. You can also test a client token at runtime via the **Settings** page without rebuilding Docker assets.
 
----
+### 2. Local Setup on Windows
+1. Start PostGIS and Redis infrastructure:
+   ```powershell
+   docker compose up -d postgis redis
+   ```
+2. Create or activate `.venv`, install Python dependencies, and run Alembic migrations:
+   ```powershell
+   .venv\Scripts\python.exe -m pip install -r requirements.txt
+   .venv\Scripts\python.exe -m alembic upgrade head
+   .venv\Scripts\python.exe scripts\validate_env.py
+   ```
+3. Install frontend dependencies and start the complete development workspace:
+   ```powershell
+   cd frontend
+   npm install
+   cd ..
+   .\scripts\start_dev.ps1
+   ```
+   Or launch manually in two terminals:
+   - Terminal 1 (Backend API): `.venv\Scripts\uvicorn.exe src.api.main:app --host 127.0.0.1 --port 8000 --reload`
+   - Terminal 2 (Frontend Vite): `cd frontend; npm run dev`
+   Open `http://localhost:5173` for the React 3D workspace or `http://127.0.0.1:8000/docs` for Swagger API docs.
 
-## Quickstart and Execution Guide
+### 3. Linux Development and Full Stack Docker Deployment
+- **Linux Local Development:** Run `./scripts/start_dev.sh` after creating `.venv` and running `npm install` in `frontend/`.
+- **Docker Full Stack (`postgis`, `redis`, `api`, `worker_cpu`, `worker_gpu`, `frontend`):**
+  ```bash
+  docker compose --profile fullstack up --build -d
+  ```
+  (Note: `worker_gpu` requires NVIDIA Container Toolkit on Linux hosts; CPU queues and PostGIS/API run without GPU passthrough.)
 
-### 1. Infrastructure Setup
-Ensure Docker Desktop is running and launch the PostGIS spatial database container:
-```powershell
-docker compose up -d
-```
-
-### 2. Verify Pre Flight Gate Checks
-Run the automated pre flight gate script to confirm database, GPU, environment keys, and test readiness:
-```powershell
-.venv\Scripts\python.exe scripts\verify_gate.py
-```
-
-### 3. Run the Automated Test Suite
-Execute the complete 30 test regression suite across all project phases:
+### 4. Verification Commands
+Run all automated backend, frontend, and live Chrome E2E verification checks:
 ```powershell
 .venv\Scripts\python.exe -m pytest tests/ -v
+cd frontend
+npm test
+npm run build
+npx playwright test --reporter=list
 ```
 
-### 4. Launch the FastAPI Backend Service
-Start the REST backend on port 8000:
-```powershell
-.venv\Scripts\uvicorn.exe src.api.main:app --host 127.0.0.1 --port 8000 --reload
-```
-Interactive Swagger API documentation is accessible at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+---
 
-### 5. Launch the Streamlit GIS Dashboard
-In a separate terminal, launch the Leafmap interactive cartographic user interface:
-```powershell
-.venv\Scripts\streamlit.exe run ui/app.py
-```
-Open [http://localhost:8501](http://localhost:8501) in your browser to interact with the map, run natural language queries, inspect generated spatial SQL, and download multi layer QGIS GeoPackages.
+## Known Limitations
+- **4 GB VRAM Model Sequential Execution:** Simultaneous concurrent GPU detection jobs are serialized by the Redis/file GPU lock to prevent out of memory crashes on 4 GB cards; CPU fallback inference works for diagnostics but runs significantly slower than CUDA.
+- **Spectral Indices and 3D Heights:** Optical 3 band GeoTIFF rasters (e.g. NAIP RGB or TMS extracts) cannot compute scientific NDVI/NDWI/NDBI indices, and 3D building extrusions without `height_m` attributes represent estimated visual heights rather than measured survey elevations.
+- **Terrain Analysis Prerequisite:** `terrain_slope`, `terrain_aspect`, `viewshed`, and `line_of_sight` require an explicitly tagged elevation DEM raster rather than optical RGB imagery.
+- **Optional Cloud Providers:** Geocoding (`nominatim.openstreetmap.org`) and STAC catalog queries (`planetarycomputer.microsoft.com`) require internet access; coordinate search works offline.
 
 ---
 
 ## Academic References
 
-1. Liu, F., et al. (2024). RemoteCLIP: A Vision Language Foundation Model for Remote Sensing. *IEEE Transactions on Geoscience and Remote Sensing*, 62, pp. 1–16.
+1. Liu, F., et al. (2024). RemoteCLIP: A Vision Language Foundation Model for Remote Sensing. *IEEE Transactions on Geoscience and Remote Sensing*, 62, pp. 1 to 16.
 2. Dutta, S., et al. (2025). AerOSeg: Open Vocabulary Aerial Segmentation via Dual Crop Visual Language Alignment. *IEEE/CVF CVPRW (EarthVision)*.
 3. Wang, J., et al. (2021). LoveDA: A Benchmark Dataset for Remote Sensing Land Cover Mapping. *NeurIPS Datasets and Benchmarks*.
-4. Li, K., et al. (2020). Object Detection in Optical Remote Sensing Images: A Survey and a New Benchmark (DIOR). *ISPRS Journal of Photogrammetry and Remote Sensing*, 159, pp. 296–307.
+4. Li, K., et al. (2020). Object Detection in Optical Remote Sensing Images: A Survey and a New Benchmark (DIOR). *ISPRS Journal of Photogrammetry and Remote Sensing*, 159, pp. 296 to 307.
 5. OSGeo Development Team. (2024). Geographic Resources Analysis Support System (GRASS GIS) Software, Version 8. Open Source Geospatial Foundation.

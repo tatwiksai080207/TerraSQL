@@ -8,6 +8,10 @@ from src.config import settings
 T = TypeVar("T", bound=BaseModel)
 
 
+class LLMUnavailableError(RuntimeError):
+    """The application has no configured language model provider."""
+
+
 class LLMClient:
     """Unified OpenAI-compatible LLM client supporting Groq, Gemini, and Ollama endpoints."""
 
@@ -20,7 +24,13 @@ class LLMClient:
         self.api_key = api_key or settings.LLM_API_KEY
         self.base_url = base_url or settings.LLM_BASE_URL
         self.model = model or settings.LLM_MODEL
-        self.client = OpenAI(base_url=self.base_url, api_key=self.api_key)
+        if not self.api_key and settings.LLM_PROVIDER.lower() == "ollama":
+            self.api_key = "ollama"
+        self.client = (
+            OpenAI(base_url=self.base_url, api_key=self.api_key, timeout=12.0, max_retries=0)
+            if self.api_key and not self.api_key.startswith("REPLACE_WITH")
+            else None
+        )
 
     def generate_text(
         self,
@@ -30,6 +40,8 @@ class LLMClient:
         json_mode: bool = False,
     ) -> str:
         """Generate response text from LLM."""
+        if self.client is None:
+            raise LLMUnavailableError("Configure an LLM provider to run this query.")
         messages = []
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})

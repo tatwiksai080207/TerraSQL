@@ -1,0 +1,304 @@
+{
+  "openapi_paths": 62,
+  "checks_total": 37,
+  "passed": 37,
+  "failed": 0,
+  "results": [
+    {
+      "method": "POST",
+      "route": "/api/v2/imagery/{aoi_id}/fetch-scene",
+      "test": "Anon write check (should be 401)",
+      "status_code": 401,
+      "ok": true,
+      "detail": "{\"detail\":\"Authentication required.\"}"
+    },
+    {
+      "method": "AST",
+      "route": "SQLGuard.OR_1_eq_1",
+      "test": "Blocks OR 1=1 tenant bypass (should be False)",
+      "status_code": 0,
+      "ok": true,
+      "detail": "Scope violation: Query branch accessing ['vlm_extracted_features'] lacks a conjunctive WHERE aoi_id scope predicate."
+    },
+    {
+      "method": "AST",
+      "route": "SQLGuard.UNION_unfiltered",
+      "test": "Blocks UNION second branch without aoi_id (should be False)",
+      "status_code": 0,
+      "ok": true,
+      "detail": "Scope violation: Query branch accessing ['vlm_extracted_features'] lacks a conjunctive WHERE aoi_id scope predicate."
+    },
+    {
+      "method": "AST",
+      "route": "SQLGuard.nested_4326",
+      "test": "Detects geom_4326 inside ST_Area(ST_Transform(...))",
+      "status_code": 0,
+      "ok": true,
+      "detail": "Spatial safety violation: Metric spatial calculations (ST_DWithin, ST_Distance, ST_Buffer, ST_Area, ST_Length) cannot be executed on geographic coordinates 'geom_4326'. You must use metric projected coordinates 'geom_utm"
+    },
+    {
+      "method": "POST",
+      "route": "/api/v2/bookmarks",
+      "test": "Anon bookmark creation (should be 401)",
+      "status_code": 401,
+      "ok": true,
+      "detail": "{\"detail\":\"Authentication required.\"}"
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/projects/{project_id}",
+      "test": "Public demo hides member emails (should be False)",
+      "status_code": 200,
+      "ok": true,
+      "detail": "members=[]"
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/aois/{aoi_id}/status",
+      "test": "Cross-user U2 blocked on U1 AOI (403)",
+      "status_code": 403,
+      "ok": true,
+      "detail": "{\"detail\":\"You do not have access to this project.\"}"
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/layers/{aoi_id}",
+      "test": "Cross-user U2 blocked on U1 layers (403)",
+      "status_code": 403,
+      "ok": true,
+      "detail": "{\"detail\":\"You do not have access to this project.\"}"
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/analytics/{aoi_id}",
+      "test": "Cross-user U2 blocked on U1 analytics (403)",
+      "status_code": 403,
+      "ok": true,
+      "detail": "{\"detail\":\"You do not have access to this project.\"}"
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/exports/{aoi_id}",
+      "test": "Cross-user U2 blocked on U1 export (403)",
+      "status_code": 403,
+      "ok": true,
+      "detail": "{\"detail\":\"You do not have access to this project.\"}"
+    },
+    {
+      "method": "POST",
+      "route": "/api/v2/chat",
+      "test": "Blocks confirmed_tool fly_to_location targeting private U1 AOI",
+      "status_code": 403,
+      "ok": true,
+      "detail": "{\"detail\":\"You do not have access to this project.\"}"
+    },
+    {
+      "method": "SQL",
+      "route": "terrasql_reader SELECT users",
+      "test": "Denied privilege",
+      "status_code": 403,
+      "ok": true,
+      "detail": "(psycopg.errors.InsufficientPrivilege) permission denied for table users"
+    },
+    {
+      "method": "SQL",
+      "route": "terrasql_reader SELECT projects",
+      "test": "Denied privilege",
+      "status_code": 403,
+      "ok": true,
+      "detail": "(psycopg.errors.InsufficientPrivilege) permission denied for table projects"
+    },
+    {
+      "method": "SQL",
+      "route": "terrasql_reader SELECT project_members",
+      "test": "Denied privilege",
+      "status_code": 403,
+      "ok": true,
+      "detail": "(psycopg.errors.InsufficientPrivilege) permission denied for table project_members"
+    },
+    {
+      "method": "SQL",
+      "route": "terrasql_reader SELECT audit_logs",
+      "test": "Denied privilege",
+      "status_code": 403,
+      "ok": true,
+      "detail": "(psycopg.errors.InsufficientPrivilege) permission denied for table audit_logs"
+    },
+    {
+      "method": "SQL",
+      "route": "terrasql_reader SELECT conversations",
+      "test": "Denied privilege",
+      "status_code": 403,
+      "ok": true,
+      "detail": "(psycopg.errors.InsufficientPrivilege) permission denied for table conversations"
+    },
+    {
+      "method": "SQL",
+      "route": "terrasql_reader SELECT messages",
+      "test": "Denied privilege",
+      "status_code": 403,
+      "ok": true,
+      "detail": "(psycopg.errors.InsufficientPrivilege) permission denied for table messages"
+    },
+    {
+      "method": "POST",
+      "route": "/api/v2/aois/{aoi_id}/upload/vector",
+      "test": "Blocks zip-slip traversal with 400",
+      "status_code": 400,
+      "ok": true,
+      "detail": "{\"detail\":\"Unsafe path detected inside ZIP archive: ../../evil.shp\"}"
+    },
+    {
+      "method": "POST",
+      "route": "/api/v2/analysis/run",
+      "test": "Viewshed missing params returns clean 400/422 (not 500)",
+      "status_code": 400,
+      "ok": true,
+      "detail": "{\"detail\":\"Operation requires a digital elevation model (DEM) raster for AOI 'houston_tanks'. The current AOI imagery contains only optical RGB/spectr"
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/layers/{aoi_id}/features",
+      "test": "Invalid bbox returns clean 400/422 (not 500)",
+      "status_code": 422,
+      "ok": true,
+      "detail": "{\"detail\":\"bbox query parameter must contain four finite numbers: 'min_lon,min_lat,max_lon,max_lat'.\"}"
+    },
+    {
+      "method": "POST",
+      "route": "/api/v2/aois/{aoi_id}/upload/vector",
+      "test": "Corrupt ZIP returns clean 400 (not 500)",
+      "status_code": 400,
+      "ok": true,
+      "detail": "{\"detail\":\"Uploaded ZIP archive is corrupt: File is not a zip file\"}"
+    },
+    {
+      "method": "POST",
+      "route": "/api/v2/aois/{aoi_id}/upload/geotiff",
+      "test": "Corrupt GeoTIFF returns clean 400 (not 500)",
+      "status_code": 400,
+      "ok": true,
+      "detail": "{\"detail\":\"Failed to read GeoTIFF raster: 'C:\\\\Projects\\\\GIS\\\\data\\\\uploads\\\\audit_priv_u1_aoi\\\\rasters\\\\95a924d65d54457e99941b62933d7f81_bad.tif' not"
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/conversations",
+      "test": "Anonymous user isolated from prior anon threads",
+      "status_code": 200,
+      "ok": true,
+      "detail": "returned 0 anon threads"
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/tiles/{imagery_id}/{z}/{x}/{y}.png",
+      "test": "OOB tile returns valid decodable PNG",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/tiles/{imagery_id}/preview.png",
+      "test": "Out-of-range band returns 400/422 (not 500)",
+      "status_code": 422,
+      "ok": true,
+      "detail": "{\"detail\":\"Requested band index [99] out of range 1..3.\"}"
+    },
+    {
+      "method": "GET",
+      "route": "/health",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/health",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/system/config",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/aois",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/projects",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/analysis/catalog",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/layers/houston_tanks",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/analytics/houston_tanks",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/imagery/houston_tanks",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/detection/cache/houston_tanks",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/features/houston_tanks",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "method": "GET",
+      "route": "/api/v2/jobs",
+      "test": "Healthy 200 response",
+      "status_code": 200,
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

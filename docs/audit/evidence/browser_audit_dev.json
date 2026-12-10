@@ -1,0 +1,165 @@
+{
+  "mode": "dev",
+  "baseUrl": "http://127.0.0.1:5173",
+  "domLoadedMs": 25279,
+  "firstUsableMs": 29283,
+  "consoleErrors": [
+    {
+      "url": "http://127.0.0.1:5173/",
+      "text": "Failed to load resource: net::ERR_CONNECTION_TIMED_OUT"
+    }
+  ],
+  "pageErrors": [],
+  "httpErrors": [],
+  "brokenImages": [],
+  "checks": [
+    {
+      "step": "initial_3d_globe_1920x1080",
+      "ok": true,
+      "dataUrlLen": 3648434,
+      "width": 1255,
+      "height": 1000,
+      "hasRenderErrorDialog": false,
+      "shot": "docs/audit/screenshots/dev_01_workspace_3d_dark_1920.png"
+    },
+    {
+      "step": "scene_2d",
+      "newErrors": 0,
+      "shot": "docs/audit/screenshots/dev_02_workspace_2d.png"
+    },
+    {
+      "step": "scene_25d",
+      "shot": "docs/audit/screenshots/dev_03_workspace_25d.png"
+    },
+    {
+      "step": "light_mode",
+      "shot": "docs/audit/screenshots/dev_04_workspace_light_1920.png"
+    },
+    {
+      "step": "switch_aoi_bengaluru",
+      "epsg32643": true,
+      "shot": "docs/audit/screenshots/dev_05_bengaluru_peenya.png"
+    },
+    {
+      "step": "basemap_osm",
+      "shot": "docs/audit/screenshots/dev_06_basemap_osm.png"
+    },
+    {
+      "step": "bookmarks_popover",
+      "visible": true
+    },
+    {
+      "step": "global_aoi_modal_open",
+      "shot": "docs/audit/screenshots/dev_07_global_aoi_modal.png"
+    },
+    {
+      "step": "left_tab_detect",
+      "shot": "docs/audit/screenshots/dev_08_tab_detect.png"
+    },
+    {
+      "step": "left_tab_tools",
+      "shot": "docs/audit/screenshots/dev_08_tab_tools.png"
+    },
+    {
+      "step": "left_tab_imagery",
+      "shot": "docs/audit/screenshots/dev_08_tab_imagery.png"
+    },
+    {
+      "step": "command_palette",
+      "open": true
+    },
+    {
+      "step": "auth_modal_open",
+      "shot": "docs/audit/screenshots/dev_09_auth_modal.png"
+    },
+    {
+      "step": "quick_sql_and_attribute_table",
+      "hasScalar": false,
+      "shot": "docs/audit/screenshots/dev_10_sql_attribute_drawer.png"
+    },
+    {
+      "step": "route_analytics",
+      "shot": "docs/audit/screenshots/dev_11_route_analytics.png"
+    },
+    {
+      "step": "route_exports",
+      "shot": "docs/audit/screenshots/dev_11_route_exports.png"
+    },
+    {
+      "step": "route_projects",
+      "shot": "docs/audit/screenshots/dev_11_route_projects.png"
+    },
+    {
+      "step": "route_settings",
+      "shot": "docs/audit/screenshots/dev_11_route_settings.png"
+    }
+  ],
+  "viewportMetrics": [
+    {
+      "label": "1536x864",
+      "vw": 1536,
+      "vh": 864,
+      "scrollW": 1536,
+      "innerW": 1536,
+      "horizontalOverflow": false,
+      "navVisible": true,
+      "overlapToolbars": false,
+      "shot": "docs/audit/screenshots/dev_12_vp_1536x864.png"
+    },
+    {
+      "label": "1366x768",
+      "vw": 1366,
+      "vh": 768,
+      "scrollW": 1366,
+      "innerW": 1366,
+      "horizontalOverflow": false,
+      "navVisible": true,
+      "overlapToolbars": true,
+      "shot": "docs/audit/screenshots/dev_12_vp_1366x768.png"
+    },
+    {
+      "label": "1280x720",
+      "vw": 1280,
+      "vh": 720,
+      "scrollW": 1280,
+      "innerW": 1280,
+      "horizontalOverflow": false,
+      "navVisible": true,
+      "overlapToolbars": true,
+      "shot": "docs/audit/screenshots/dev_12_vp_1280x720.png"
+    },
+    {
+      "label": "tablet_land",
+      "vw": 1024,
+      "vh": 768,
+      "scrollW": 1024,
+      "innerW": 1024,
+      "horizontalOverflow": false,
+      "navVisible": true,
+      "overlapToolbars": true,
+      "shot": "docs/audit/screenshots/dev_12_vp_tablet_land.png"
+    },
+    {
+      "label": "tablet_port",
+      "vw": 768,
+      "vh": 1024,
+      "scrollW": 768,
+      "innerW": 768,
+      "horizontalOverflow": false,
+      "navVisible": true,
+      "overlapToolbars": true,
+      "shot": "docs/audit/screenshots/dev_12_vp_tablet_port.png"
+    },
+    {
+      "label": "mobile",
+      "vw": 390,
+      "vh": 844,
+      "scrollW": 390,
+      "innerW": 390,
+      "horizontalOverflow": false,
+      "navVisible": false,
+      "overlapToolbars": false,
+      "shot": "docs/audit/screenshots/dev_12_vp_mobile.png"
+    }
+  ]
+}

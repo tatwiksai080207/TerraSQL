@@ -129,7 +129,12 @@ class RemoteCLIPScorer:
         if not boxes_xyxy:
             return []
         self.load()
-        neg_list = [n for n in (negatives or DEFAULT_NEGATIVES) if target_label.lower() not in n.lower()]
+        lbl_low = target_label.lower()
+        is_building_query = any(k in lbl_low for k in ("building", "warehouse", "shed", "factory", "roof", "house"))
+        neg_list = [
+            n for n in (negatives or DEFAULT_NEGATIVES)
+            if lbl_low not in n.lower() and not (is_building_query and "rooftop" in n.lower())
+        ]
         text_embs = self._encode_prompt_ensemble([target_label] + neg_list)
         all_probs: List[float] = []
 

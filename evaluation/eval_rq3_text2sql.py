@@ -76,7 +76,12 @@ def run_rq3_evaluation(benchmark_json_path: Path | str | None = None) -> pd.Data
                 )
                 total_latency = (time.perf_counter() - t0) * 1000.0
 
-                is_success = resp.row_count >= 0 and bool(resp.sql)
+                is_success = (
+                    resp.row_count >= 0
+                    and bool(resp.sql)
+                    and not resp.guard_error
+                    and not resp.execution_error
+                )
                 if is_success:
                     legitimate_success += 1
 

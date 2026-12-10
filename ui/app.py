@@ -46,6 +46,39 @@ def load_registered_aois():
         return [dict(r._mapping) for r in rows]
 
 
+@st.cache_data(ttl=60)
+def load_aoi_waterways(aoi_id: str):
+    """Fetch OSM waterways GeoJSON FeatureCollection for visual spatial filter confirmation."""
+    engine = get_readonly_engine()
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("""
+                SELECT osm_id,
+                       COALESCE(NULLIF(name, ''), waterway_type, 'waterway') AS name,
+                       COALESCE(waterway_type, 'waterway') AS waterway_type,
+                       ST_AsGeoJSON(geom_4326) AS geom_geojson
+                FROM osm_waterways
+                WHERE aoi_id = :aoi_id;
+            """),
+            {"aoi_id": aoi_id},
+        ).fetchall()
+
+    features = []
+    for r in rows:
+        if not r.geom_geojson:
+            continue
+        features.append({
+            "type": "Feature",
+            "geometry": json.loads(r.geom_geojson),
+            "properties": {
+                "osm_id": r.osm_id,
+                "name": r.name,
+                "waterway_type": r.waterway_type,
+            },
+        })
+    return {"type": "FeatureCollection", "features": features} if features else None
+
+
 # -------------------------------------------------------------
 # SIDEBAR CONTROLS
 # -------------------------------------------------------------
@@ -64,7 +97,7 @@ with st.sidebar:
 
     st.subheader("AOI Metadata")
     st.write(f"**UTM Zone:** EPSG:{selected_aoi['utm_epsg']}")
-    st.write(f"**Resolution (GSD):** {selected_aoi['gsd_meters']} meters/px")
+    st.write(f"**Resolution (GSD):** {float(selected_aoi['gsd_meters']):.2f} m/px")
 
     st.markdown("**Registered PostGIS Layers:**")
     st.write(f"- Waterways: {selected_aoi['waterways_cnt']}")
@@ -108,19 +141,21 @@ with col_q:
 
 run_button = st.button("Run Spatial Query", type="primary")
 
-if run_button or "last_response" in st.session_state:
-    if run_button:
-        with st.spinner("Decomposing query, enforcing SQLGuard AST safety, and executing PostGIS query..."):
-            orchestrator = GeoAgentOrchestrator()
-            response = orchestrator.execute(
-                user_query=user_query,
-                aoi_id=selected_aoi_id,
-                cleaning_mode=cleaning_mode,
-            )
-            st.session_state["last_response"] = response
+if run_button:
+    with st.spinner("Decomposing query, enforcing SQLGuard AST safety, and executing PostGIS query..."):
+        orchestrator = GeoAgentOrchestrator()
+        response = orchestrator.execute(
+            user_query=user_query,
+            aoi_id=selected_aoi_id,
+            cleaning_mode=cleaning_mode,
+        )
+        st.session_state["last_response"] = response
+        load_registered_aois.clear()
 
-    resp = st.session_state["last_response"]
+resp = st.session_state.get("last_response")
+has_active_resp = resp is not None and resp.aoi_id == selected_aoi_id
 
+if has_active_resp:
     # -------------------------------------------------------------
     # LATENCY & TELEMETRY BANNER
     # -------------------------------------------------------------
@@ -130,57 +165,76 @@ if run_button or "last_response" in st.session_state:
     m_col3.metric("LLM Latency", f"{resp.llm_latency_ms:.1f} ms")
     m_col4.metric("PostGIS Latency", f"{resp.postgis_latency_ms:.1f} ms")
 
-    # -------------------------------------------------------------
-    # INTERACTIVE MAP
-    # -------------------------------------------------------------
-    st.subheader("Interactive Satellite Map")
+# -------------------------------------------------------------
+# INTERACTIVE MAP
+# -------------------------------------------------------------
+st.subheader("Interactive Satellite Map")
 
-    # Determine center of AOI bounds
-    bounds_json = json.loads(selected_aoi["bounds_geojson"])
-    coords = bounds_json["coordinates"][0]
-    center_lat = sum(c[1] for c in coords) / len(coords)
-    center_lon = sum(c[0] for c in coords) / len(coords)
+bounds_json = json.loads(selected_aoi["bounds_geojson"])
+coords = bounds_json["coordinates"][0]
+center_lat = sum(c[1] for c in coords) / len(coords)
+center_lon = sum(c[0] for c in coords) / len(coords)
 
-    m = folium.Map(
-        location=[center_lat, center_lon],
-        zoom_start=14,
-        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        attr="Esri World Imagery",
-    )
+m = folium.Map(
+    location=[center_lat, center_lon],
+    zoom_start=14,
+    tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attr="Esri World Imagery",
+)
 
-    # Add AOI Boundary Polygon
+# Add AOI Boundary Polygon
+folium.GeoJson(
+    bounds_json,
+    name="AOI Boundary",
+    style_function=lambda x: {
+        "fillColor": "#000000",
+        "fillOpacity": 0.0,
+        "color": "#FFCC00",
+        "weight": 2.5,
+        "dashArray": "6, 6",
+    },
+).add_to(m)
+
+# Add toggleable OSM Waterways reference layer (thin blue lines)
+waterways_geojson = load_aoi_waterways(selected_aoi_id)
+if waterways_geojson:
     folium.GeoJson(
-        bounds_json,
-        name="AOI Boundary",
+        waterways_geojson,
+        name="OSM Waterways",
         style_function=lambda x: {
-            "fillColor": "#000000",
-            "fillOpacity": 0.0,
-            "color": "#FFCC00",
-            "weight": 2.5,
-            "dashArray": "6, 6",
+            "color": "#3B82F6",
+            "weight": 2.0,
+            "opacity": 0.9,
+            "fillColor": "#2563EB",
+            "fillOpacity": 0.15,
         },
+        tooltip=folium.GeoJsonTooltip(
+            fields=["name", "waterway_type"],
+            aliases=["Waterway:", "Type:"],
+        ),
     ).add_to(m)
 
-    # Add Query Results GeoJSON
-    if resp.geojson and resp.geojson.get("features"):
-        folium.GeoJson(
-            resp.geojson,
-            name="Query Results",
-            style_function=lambda x: {
-                "fillColor": "#00E5FF",
-                "fillOpacity": 0.5,
-                "color": "#00B0FF",
-                "weight": 2.0,
-            },
-            tooltip=folium.GeoJsonTooltip(
-                fields=list(resp.geojson["features"][0]["properties"].keys())[:4],
-                aliases=[f"{k}:" for k in list(resp.geojson["features"][0]["properties"].keys())[:4]],
-            ),
-        ).add_to(m)
+# Add Query Results GeoJSON
+if has_active_resp and resp.geojson and resp.geojson.get("features"):
+    folium.GeoJson(
+        resp.geojson,
+        name="Query Results",
+        style_function=lambda x: {
+            "fillColor": "#00E5FF",
+            "fillOpacity": 0.5,
+            "color": "#00B0FF",
+            "weight": 2.0,
+        },
+        tooltip=folium.GeoJsonTooltip(
+            fields=list(resp.geojson["features"][0]["properties"].keys())[:4],
+            aliases=[f"{k}:" for k in list(resp.geojson["features"][0]["properties"].keys())[:4]],
+        ),
+    ).add_to(m)
 
-    folium.LayerControl().add_to(m)
-    st_folium(m, width=1200, height=500)
+folium.LayerControl().add_to(m)
+st_folium(m, width=1200, height=500)
 
+if has_active_resp:
     # -------------------------------------------------------------
     # INSPECTOR TABS
     # -------------------------------------------------------------
@@ -191,11 +245,16 @@ if run_button or "last_response" in st.session_state:
     ])
 
     with tab_sql:
-        st.success("SQLGuard Status: PASSED (Strict AST Read-Only, Metric UTM Coordinates Enforced)")
-        st.code(resp.sql, language="sql")
+        if resp.guard_error:
+            st.error(f"SQLGuard Status: BLOCKED ({resp.guard_error})")
+        elif resp.execution_error:
+            st.error(f"Execution Error: {resp.execution_error}")
+        else:
+            st.success("SQLGuard Status: PASSED (Strict AST Read-Only, Metric UTM Coordinates Enforced)")
+        st.code(resp.sql or "-- No executable SQL generated", language="sql")
 
     with tab_rules:
-        st.markdown("#### Clementini 9-Intersection Association Rules ($A \Rightarrow B\,[s\%, c\%]$)")
+        st.markdown(r"#### Clementini 9-Intersection Association Rules ($A \Rightarrow B\,[s\%, c\%]$)")
         if resp.association_rules:
             for r in resp.association_rules:
                 st.info(f"**{r.predicate}**: {r.interpretation}")

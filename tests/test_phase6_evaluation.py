@@ -122,16 +122,20 @@ def test_kaggle_script_and_instructions_exist():
     assert "kaggle/working" in doc_content
 
 
-def test_report_plot_generators():
+def test_report_plot_generators(tmp_path: Path):
     """Verify that report plots are generated cleanly at 300 DPI."""
-    p1 = generate_rq1_plot()
+    p1 = generate_rq1_plot(out_path=tmp_path / "rq1.png")
     assert p1.exists(), f"Expected '{p1}' to exist."
 
-    p2 = generate_rq2_plot()
+    p2 = generate_rq2_plot(out_path=tmp_path / "rq2.png")
     assert p2.exists(), f"Expected '{p2}' to exist."
 
     # If rq3 results exist, test rq3 plot
     rq3_csv = Path("outputs/rq3_text2sql_results.csv")
     if rq3_csv.exists():
-        p3 = generate_rq3_plot()
+        p3 = generate_rq3_plot(out_path=tmp_path / "rq3.png")
         assert p3.exists(), f"Expected '{p3}' to exist."
+
+    partial = tmp_path / "partial.csv"
+    partial.write_text("dataset,mode,miou\nLoveDA,gdino_sam,0.4\nLoveDA,terrasql_hybrid,0.5\n")
+    assert generate_rq1_plot(csv_path=partial, out_path=tmp_path / "partial.png").is_file()

@@ -1,0 +1,90 @@
+{
+  "regions": {
+    "bengaluru_warehouse": {
+      "aoi_id": "audit_blr_7ca861",
+      "utm_epsg": 32643,
+      "target_label": "warehouse",
+      "cleaning_mode": "grass",
+      "job_result": {
+        "tasks": [
+          {
+            "aoi_id": "audit_blr_7ca861",
+            "cache_hit": false,
+            "class_label": "warehouse",
+            "engine_used": "grass_gis_8",
+            "cleaning_sec": 15.677,
+            "feature_count": 16,
+            "inference_sec": 47.304,
+            "fallback_reason": null
+          }
+        ],
+        "peak_vram_mb": 1784.6,
+        "device_warning": null
+      },
+      "wall_sec": 64.48,
+      "feature_count": 16,
+      "distinct_scores_count": 13,
+      "sample_scores": [
+        0.4098,
+        0.373,
+        0.3602,
+        0.3443,
+        0.3416,
+        0.3218,
+        0.3178,
+        0.3178
+      ],
+      "crop_files_verified": 16
+    },
+    "oakland_port_shipping_container": {
+      "aoi_id": "audit_oak_7ca861",
+      "utm_epsg": 32610,
+      "imagery": {
+        "id": "img_audit_oak_7ca861_e23de305",
+        "provider": "planetary_computer_stac",
+        "collection": "naip",
+        "item_id": "ca_m_3712214_sw_10_060_20240520",
+        "acquired_at": "2024-05-20T16:00:00+00:00",
+        "cloud_cover": null,
+        "band_names": [
+          "Red",
+          "Green",
+          "Blue",
+          "NIR"
+        ]
+      },
+      "target_label": "shipping container",
+      "cleaning_mode": "python_morph",
+      "job_result": {
+        "tasks": [
+          {
+            "aoi_id": "audit_oak_7ca861",
+            "cache_hit": false,
+            "class_label": "shipping container",
+            "engine_used": "python_morph",
+            "cleaning_sec": 0.221,
+            "feature_count": 48,
+            "inference_sec": 39.684,
+            "fallback_reason": null
+          }
+        ],
+        "peak_vram_mb": 1784.6,
+        "device_warning": null
+      },
+      "wall_sec": 40.74,
+      "feature_count": 48,
+      "distinct_scores_count": 38,
+      "sample_scores": [
+        0.459,
+        0.459,
+        0.4468,
+        0.4358,
+        0.4301,
+        0.4301,
+        0.4301,
+        0.4263
+      ],
+      "crop_files_verified": 48
+    }
+  }
+}

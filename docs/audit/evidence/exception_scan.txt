@@ -1,0 +1,38 @@
+src/agent/orchestrator.py:127: except Exception: | NEXT:                         props[k] = v //                 elif k not in ("geom_utm", "geom_4326"):
+src/agent/sql_generator.py:179: except Exception: | NEXT:                     explain_data = None // 
+src/agent/sql_guard.py:238: except Exception: | NEXT:             pass //         return cleaned
+src/agent/terra_ai.py:284: except Exception: | NEXT:                 routing = heuristic // 
+src/api/v2/aois.py:186: except Exception: | NEXT:         target.unlink(missing_ok=True) //         raise
+src/api/v2/chat.py:175: except Exception: | NEXT:             logger.exception("Chat stream failed for AOI %s", payload.aoi_id) //             yield f"data: {json.dumps({'type': 'error', 'message': 'Chat processing failed.'})}\n\n"
+src/api/v2/imagery.py:79: except Exception: | NEXT:                 supported_indices = [] // 
+src/api/v1_compat.py:86: except Exception: | NEXT:                     pass //             results.append(
+src/api/v1_compat.py:197: except Exception: | NEXT:         temp_dir.cleanup() //         raise
+src/auth/security.py:22: except Exception: | NEXT:         return False // 
+src/imagery/tiler.py:65: except TileOutsideBounds: | NEXT:             return None // 
+src/ingestion/osm_loader.py:101: except Exception: | NEXT:             pass // 
+src/ingestion/osm_loader.py:166: except Exception: | NEXT:             pass // 
+src/ingestion/osm_loader.py:224: except Exception: | NEXT:             pass // 
+src/ingestion/tms_fetcher.py:37: except Exception: | NEXT:         pass //     return tile, None
+src/ingestion/validators.py:256: except UploadValidationError: | NEXT:         raise //     except Exception as exc:
+src/services/exporter.py:91: except Exception: | NEXT:         shutil.rmtree(out_dir) //         raise
+src/services/report_generator.py:94: except Exception: | NEXT:             screenshot_path = None // 
+src/spatial/advanced_ops.py:320: except ValueError: | NEXT:                     continue //         return {"operation": op, "aoi_id": aoi_id, "utm_epsg": utm_epsg, "row_count": len(rows_stats), "rows": rows_stats, "geojson": {"type": "FeatureCollection", "features": feats}}
+src/topology/grass_cleaner.py:45: except Exception: | NEXT:             return False // 
+src/vision/gdino_sam_detector.py:86: except TypeError: | NEXT:             res = self.processor.post_process_grounded_object_detection( //                 **post_kwargs, box_threshold=box_threshold, text_threshold=text_threshold
+src/workers/locks.py:42: except Exception: | NEXT:         return None // 
+src/workers/locks.py:116: except Exception: | NEXT:             redis_connected = False // 
+frontend/src/app/pages/ExportsPage.tsx:71: } catch (err) { | NEXT:       pushToast({ //         variant: "error",
+frontend/src/app/pages/ExportsPage.tsx:108: } catch (err) { | NEXT:       pushToast({ //         variant: "error",
+frontend/src/components/layout/RightAssistantRail.tsx:120: } catch (err) { | NEXT:       pushToast({ //         variant: "error",
+frontend/src/components/layout/RightAssistantRail.tsx:218: } catch (err) { | NEXT:       pushToast({ //         variant: "error",
+frontend/src/features/map/CesiumMapView.tsx:338: } catch (err) { | NEXT:       setWebglFallback( //         err instanceof Error ? err.message : "WebGL context unavailable in this browser.",
+frontend/src/features/map/CesiumMapView.tsx:515: } catch { | NEXT:           // Graceful fallback to Ellipsoid //         }
+frontend/src/features/map/CesiumMapView.tsx:616: } catch { | NEXT:         // Layer missing or access restricted cleanly ignored //       }
+frontend/src/features/map/CesiumMapView.tsx:732: } catch { | NEXT:         // fallback to cartos with 0 ellipsoid elevation //       }
+frontend/src/features/projects/AuthModal.tsx:56: } catch (err) { | NEXT:       setError(err instanceof Error ? err.message : "Authentication failed"); //     } finally {
+frontend/src/services/apiClient.ts:38: } catch { | NEXT:     return body.trim().slice(0, 200) || fallback; //   }
+db/connection.py:87: except Exception: | NEXT:         readonly_ok = False // 
+scripts/inspect_system.py:16: except Exception: | NEXT:         return None // 
+scripts/inspect_system.py:24: except ImportError: | NEXT:         pass // 
+scripts/inspect_system.py:66: except ImportError: | NEXT:         cuda_available = False // 
+scripts/verify_gate.py:78: except ImportError: | NEXT:         return False, "PyTorch is not installed in the current environment." // 

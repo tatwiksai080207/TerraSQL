@@ -1,5 +1,8 @@
 from __future__ import annotations
+from contextlib import closing
 from pathlib import Path
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from src.config import settings
@@ -14,9 +17,10 @@ def get_admin_engine() -> Engine:
     if _admin_engine is None:
         _admin_engine = create_engine(
             settings.DATABASE_URL,
+            connect_args={"connect_timeout": 5},
             pool_pre_ping=True,
-            pool_size=5,
-            max_overflow=10,
+            pool_size=10,
+            max_overflow=20,
         )
     return _admin_engine
 
@@ -26,26 +30,37 @@ def get_readonly_engine() -> Engine:
     if _readonly_engine is None:
         _readonly_engine = create_engine(
             settings.READONLY_DATABASE_URL,
+            connect_args={"connect_timeout": 5},
             pool_pre_ping=True,
-            pool_size=5,
-            max_overflow=10,
+            pool_size=10,
+            max_overflow=20,
         )
     return _readonly_engine
 
 
-def init_db(schema_path: Path | str = "db/schema.sql") -> None:
-    """Execute schema.sql against PostGIS using native psycopg multi-statement execution."""
+def run_migrations(target_revision: str = "head") -> None:
+    """Apply Alembic database migrations programmatically without losing existing data."""
+    alembic_ini = Path(__file__).resolve().parent.parent / "alembic.ini"
+    cfg = Config(str(alembic_ini))
+    command.upgrade(cfg, target_revision)
+
+
+def init_db(schema_path: Path | str = "db/schema.sql", apply_migrations: bool = True) -> None:
+    """Ensure base schema exists and optionally apply Alembic migrations cleanly."""
     path = Path(schema_path)
     if not path.exists():
         raise FileNotFoundError(f"Schema file not found at {path.resolve()}")
 
     sql_script = path.read_text(encoding="utf-8")
     engine = get_admin_engine()
-    
-    with engine.raw_connection() as raw_conn:
+
+    with closing(engine.raw_connection()) as raw_conn:
         with raw_conn.cursor() as cur:
             cur.execute(sql_script)
         raw_conn.commit()
+
+    if apply_migrations:
+        run_migrations("head")
 
 
 def test_connection() -> dict[str, str | bool]:

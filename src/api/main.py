@@ -1,235 +1,109 @@
 from __future__ import annotations
-import json
-import tempfile
-from pathlib import Path
-from typing import List, Dict, Any, Optional
 
-import geopandas as gpd
-from fastapi import FastAPI, HTTPException, Query
+import logging
+from pathlib import Path
+from typing import Optional
+
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
-from sqlalchemy import text
-from shapely.geometry import box, shape
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
-from db.connection import get_admin_engine, get_readonly_engine
-from src.ingestion.crs_utils import get_utm_epsg
-from src.agent.schemas import PipelineResponse
-from src.agent.orchestrator import GeoAgentOrchestrator
+from src.api.deps import limiter, redact_secrets
+from src.api.v1_compat import router as v1_compat_router
+from src.api.v2 import analysis as v2_analysis
+from src.api.v2 import analytics as v2_analytics
+from src.api.v2 import aois as v2_aois
+from src.api.v2 import auth as v2_auth
+from src.api.v2 import bookmarks as v2_bookmarks
+from src.api.v2 import chat as v2_chat
+from src.api.v2 import detection as v2_detection
+from src.api.v2 import exports as v2_exports
+from src.api.v2 import features as v2_features
+from src.api.v2 import health as v2_health
+from src.api.v2 import imagery as v2_imagery
+from src.api.v2 import jobs as v2_jobs
+from src.api.v2 import layers as v2_layers
+from src.api.v2 import projects as v2_projects
+from src.api.v2 import saved_items as v2_saved_items
+from src.api.v2 import tiles as v2_tiles
+from src.auth.dependencies import AuthenticatedUser, check_aoi_access, get_optional_user
+from src.config import settings
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title="TerraSQL GeoAI API",
-    description="Open Vocabulary Vision-Language Segmentation and Automated Spatial Querying in PostGIS",
-    version="1.0.0",
+    title="TerraSQL 2.0 GeoAI Platform API",
+    description="Production Full-Stack GeoAI Platform: Open-Vocabulary Vision Segmentation, Topologically Clean PostGIS, and Conversational Spatial SQL",
+    version="2.0.0",
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-class CreateAOIRequest(BaseModel):
-    aoi_id: str = Field(description="Unique identifier for the study area, e.g. 'houston_tanks'")
-    name: str = Field(description="Descriptive title of the AOI")
-    bbox: List[float] = Field(description="[west, south, east, north] in EPSG:4326")
-    utm_epsg: Optional[int] = Field(default=None, description="Projected metric EPSG code (computed if None)")
-
-
-class QueryRequest(BaseModel):
-    query: str = Field(description="Natural language spatial question")
-    aoi_id: str = Field(description="Target study area identifier")
-    cleaning_mode: Optional[str] = Field(default="python_morph", description="'python_morph' or 'grass'")
-
-
-@app.get("/health")
-def health_check() -> Dict[str, str]:
-    """Health check endpoint."""
-    return {"status": "healthy", "service": "terrasql_api"}
-
-
-@app.get("/api/aois")
-def list_aois() -> List[Dict[str, Any]]:
-    """List all registered Areas of Interest with metadata and layer counts."""
-    engine = get_readonly_engine()
-    results = []
-    with engine.connect() as conn:
-        rows = conn.execute(
-            text("""
-                SELECT a.aoi_id, a.name, a.utm_epsg, a.gsd_meters,
-                       ST_AsGeoJSON(a.bbox_4326) AS bounds_geojson,
-                       (SELECT count(*) FROM osm_waterways w WHERE w.aoi_id = a.aoi_id) AS waterways_count,
-                       (SELECT count(*) FROM osm_roads r WHERE r.aoi_id = a.aoi_id) AS roads_count,
-                       (SELECT count(*) FROM osm_buildings b WHERE b.aoi_id = a.aoi_id) AS buildings_count,
-                       (SELECT count(*) FROM vlm_extracted_features v WHERE v.aoi_id = a.aoi_id) AS vlm_features_count
-                FROM aois a
-                ORDER BY a.aoi_id;
-            """)
-        ).fetchall()
-
-        for r in rows:
-            bounds = None
-            if r.bounds_geojson:
-                try:
-                    bounds = json.loads(r.bounds_geojson)
-                except Exception:
-                    pass
-            results.append({
-                "aoi_id": r.aoi_id,
-                "name": r.name,
-                "utm_epsg": r.utm_epsg,
-                "gsd_meters": r.gsd_meters,
-                "bounds_geojson": bounds,
-                "counts": {
-                    "waterways": r.waterways_count,
-                    "roads": r.roads_count,
-                    "buildings": r.buildings_count,
-                    "vlm_features": r.vlm_features_count,
-                },
-            })
-    return results
-
-
-@app.post("/api/aois/create")
-def create_aoi(payload: CreateAOIRequest) -> Dict[str, Any]:
-    """Register a new study area footprint in PostGIS."""
-    west, south, east, north = payload.bbox
-    utm_code = payload.utm_epsg or get_utm_epsg((west + east) / 2.0, (south + north) / 2.0)
-    poly_4326 = box(west, south, east, north)
-    wkt_4326 = poly_4326.wkt
-
-    engine = get_admin_engine()
-    with engine.begin() as conn:
-        conn.execute(
-            text("""
-                INSERT INTO aois (aoi_id, name, source_type, raster_path, gsd_meters, utm_epsg, bbox_utm, bbox_4326)
-                VALUES (
-                    :aoi_id, :name, 'custom_api', '', 0.6, :utm_epsg,
-                    ST_SetSRID(ST_Transform(ST_SetSRID(ST_GeomFromText(:wkt, 4326), 4326), :utm_epsg), 0),
-                    ST_SetSRID(ST_GeomFromText(:wkt, 4326), 4326)
-                )
-                ON CONFLICT (aoi_id) DO UPDATE SET
-                    name = EXCLUDED.name,
-                    utm_epsg = EXCLUDED.utm_epsg,
-                    bbox_utm = EXCLUDED.bbox_utm,
-                    bbox_4326 = EXCLUDED.bbox_4326;
-            """),
-            {
-                "aoi_id": payload.aoi_id,
-                "name": payload.name,
-                "utm_epsg": utm_code,
-                "wkt": wkt_4326,
-            },
-        )
-
-    return {
-        "status": "success",
-        "message": f"AOI '{payload.aoi_id}' registered successfully.",
-        "utm_epsg": utm_code,
-    }
-
-
-@app.post("/api/query", response_model=PipelineResponse)
-def execute_query(payload: QueryRequest) -> PipelineResponse:
-    """Execute neuro-symbolic natural language spatial query."""
-    orchestrator = GeoAgentOrchestrator()
-    response = orchestrator.execute(
-        user_query=payload.query,
-        aoi_id=payload.aoi_id,
-        cleaning_mode=payload.cleaning_mode or "python_morph",
+@app.exception_handler(Exception)
+async def safe_global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Return structured, secret-redacted JSON errors for unhandled server exceptions."""
+    logger.exception("Unhandled error during %s %s: %s", request.method, request.url.path, redact_secrets(str(exc)))
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error."},
     )
-    return response
 
 
-@app.get("/api/export/gpkg/{aoi_id}")
-def export_geopackage(aoi_id: str) -> FileResponse:
-    """Export all AOI layers (boundary, waterways, roads, buildings, VLM features) into a single QGIS-ready GeoPackage."""
-    engine = get_readonly_engine()
-    temp_dir = Path(tempfile.gettempdir())
-    gpkg_path = temp_dir / f"{aoi_id}_terrasql.gpkg"
+@app.get("/api/v2/crops/{aoi_id}/{filename}", tags=["Vision Inspection"])
+def get_detection_crop(
+    aoi_id: str,
+    filename: str,
+    user: Optional[AuthenticatedUser] = Depends(get_optional_user),
+) -> FileResponse:
+    """Serve a detection crop thumbnail safely scoped to CROPS_DIR and AOI permissions."""
+    if "/" in aoi_id or "\\" in aoi_id or "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid crop path parameter.")
+    check_aoi_access(aoi_id, user, require_write=False)
 
-    if gpkg_path.exists():
-        gpkg_path.unlink()
+    crops_root = Path(settings.CROPS_DIR).resolve()
+    aoi_root = (crops_root / aoi_id).resolve()
+    target = (aoi_root / filename).resolve()
+    try:
+        aoi_root.relative_to(crops_root)
+        target.relative_to(aoi_root)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid crop path.") from exc
 
-    layers_written = 0
-    with engine.connect() as conn:
-        # Check if AOI exists
-        aoi_row = conn.execute(
-            text("SELECT aoi_id, name, utm_epsg FROM aois WHERE aoi_id = :aoi_id;"),
-            {"aoi_id": aoi_id},
-        ).fetchone()
+    if not target.exists() or not target.is_file():
+        raise HTTPException(status_code=404, detail="Crop thumbnail not found.")
 
-        if not aoi_row:
-            raise HTTPException(status_code=404, detail=f"AOI '{aoi_id}' not found in database.")
+    return FileResponse(path=str(target), media_type="image/png", headers={"Cache-Control": "private, no-store"})
 
-        # 1. AOI Boundary
-        gdf_aoi = gpd.read_postgis(
-            "SELECT aoi_id, name, utm_epsg, bbox_4326 AS geometry FROM aois WHERE aoi_id = %(aoi)s",
-            conn,
-            params={"aoi": aoi_id},
-            geom_col="geometry",
-            crs="EPSG:4326",
-        )
-        if not gdf_aoi.empty:
-            gdf_aoi.to_file(gpkg_path, layer="aoi_boundary", driver="GPKG")
-            layers_written += 1
 
-        # 2. OSM Waterways
-        gdf_water = gpd.read_postgis(
-            "SELECT id, aoi_id, name, waterway_type, geom_4326 AS geometry FROM osm_waterways WHERE aoi_id = %(aoi)s",
-            conn,
-            params={"aoi": aoi_id},
-            geom_col="geometry",
-            crs="EPSG:4326",
-        )
-        if not gdf_water.empty:
-            gdf_water.to_file(gpkg_path, layer="osm_waterways", driver="GPKG")
-            layers_written += 1
-
-        # 3. OSM Roads
-        gdf_roads = gpd.read_postgis(
-            "SELECT id, aoi_id, name, highway_type, geom_4326 AS geometry FROM osm_roads WHERE aoi_id = %(aoi)s",
-            conn,
-            params={"aoi": aoi_id},
-            geom_col="geometry",
-            crs="EPSG:4326",
-        )
-        if not gdf_roads.empty:
-            gdf_roads.to_file(gpkg_path, layer="osm_roads", driver="GPKG")
-            layers_written += 1
-
-        # 4. OSM Buildings
-        gdf_buildings = gpd.read_postgis(
-            "SELECT id, aoi_id, name, building_type, area_sqm, geom_4326 AS geometry FROM osm_buildings WHERE aoi_id = %(aoi)s",
-            conn,
-            params={"aoi": aoi_id},
-            geom_col="geometry",
-            crs="EPSG:4326",
-        )
-        if not gdf_buildings.empty:
-            gdf_buildings.to_file(gpkg_path, layer="osm_buildings", driver="GPKG")
-            layers_written += 1
-
-        # 5. VLM Extracted Features
-        gdf_vlm = gpd.read_postgis(
-            "SELECT id, aoi_id, class_label, cleaning_mode, confidence, area_sqm, vertex_count, geom_4326 AS geometry FROM vlm_extracted_features WHERE aoi_id = %(aoi)s",
-            conn,
-            params={"aoi": aoi_id},
-            geom_col="geometry",
-            crs="EPSG:4326",
-        )
-        if not gdf_vlm.empty:
-            gdf_vlm.to_file(gpkg_path, layer="vlm_extracted_features", driver="GPKG")
-            layers_written += 1
-
-    if layers_written == 0 or not gpkg_path.exists():
-        raise HTTPException(status_code=404, detail=f"No geographic layers found for AOI '{aoi_id}'.")
-
-    return FileResponse(
-        path=str(gpkg_path),
-        filename=f"{aoi_id}_terrasql.gpkg",
-        media_type="application/geopackage+sqlite3",
-    )
+# Mount versioned TerraSQL 2.0 routers + preserved TerraSQL 1.0 compatibility router
+app.include_router(v1_compat_router)
+app.include_router(v2_health.router)
+app.include_router(v2_auth.router)
+app.include_router(v2_projects.router)
+app.include_router(v2_aois.router)
+app.include_router(v2_layers.router)
+app.include_router(v2_bookmarks.router)
+app.include_router(v2_jobs.router)
+app.include_router(v2_tiles.router)
+app.include_router(v2_detection.router)
+app.include_router(v2_features.router)
+app.include_router(v2_chat.router)
+app.include_router(v2_analysis.router)
+app.include_router(v2_imagery.router)
+app.include_router(v2_analytics.router)
+app.include_router(v2_exports.router)
+app.include_router(v2_saved_items.router)

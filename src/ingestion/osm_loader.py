@@ -7,6 +7,7 @@ import shapely
 from shapely.geometry import box, LineString, Polygon, MultiPolygon
 from sqlalchemy import text
 from db.connection import get_admin_engine
+from src.ingestion.validators import flatten_shapely_geometry
 
 # Keep OSMnx timeout fast so we quickly fall back if default server stalls
 ox.settings.requests_timeout = 6
@@ -17,11 +18,12 @@ DEFAULT_USER_AGENT = "TerraSQL/1.0"
 
 
 def _clean_geometries(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    """Ensure all geometries in GeoDataFrame are valid and non-empty."""
+    """Ensure all geometries in GeoDataFrame are valid, flattened, and non-empty."""
     if gdf.empty:
         return gdf
     gdf = gdf[gdf.geometry.notnull()].copy()
-    gdf["geometry"] = gdf["geometry"].apply(shapely.make_valid)
+    gdf["geometry"] = gdf["geometry"].apply(flatten_shapely_geometry)
+    gdf = gdf[gdf.geometry.notnull()].copy()
     gdf = gdf[~gdf.geometry.is_empty].copy()
     return gdf
 
@@ -84,7 +86,8 @@ def ingest_osm_layers(
     aoi_box_utm = gpd.GeoSeries([aoi_box_4326], crs="EPSG:4326").to_crs(epsg=utm_epsg).iloc[0]
 
     engine = get_admin_engine()
-    results = {"waterways": 0, "roads": 0, "buildings": 0}
+    errors: List[str] = []
+    results: Dict[str, Any] = {"waterways": 0, "roads": 0, "buildings": 0, "errors": errors}
 
     # 1. WATERWAYS
     try:
@@ -117,13 +120,20 @@ def ingest_osm_layers(
                 if not row_utm.geometry.intersects(aoi_box_utm):
                     continue
 
+                w_type_raw = row_utm.get("waterway")
+                n_type_raw = row_utm.get("natural")
                 w_type = (
-                    str(row_utm.get("waterway", ""))
-                    or str(row_utm.get("natural", ""))
-                    or "waterway"
+                    str(w_type_raw)
+                    if (w_type_raw is not None and str(w_type_raw).lower() != "nan")
+                    else (
+                        str(n_type_raw)
+                        if (n_type_raw is not None and str(n_type_raw).lower() != "nan")
+                        else "waterway"
+                    )
                 )
                 osm_id = str(row_utm.get("osmid", "")) or str(row_utm.name)
-                name = str(row_utm.get("name", "")) if row_utm.get("name") is not None else None
+                n_raw = row_utm.get("name")
+                name = str(n_raw) if (n_raw is not None and str(n_raw).lower() != "nan") else None
 
                 records.append(
                     {
@@ -151,6 +161,7 @@ def ingest_osm_layers(
                     conn.execute(insert_stmt, records)
                     results["waterways"] = len(records)
     except Exception as e:
+        errors.append(f"waterways: {e}")
         print(f"[WARN] Error fetching OSM waterways for {aoi_id}: {e}", flush=True)
 
     # 2. ROADS
@@ -178,9 +189,11 @@ def ingest_osm_layers(
                 if not row_utm.geometry.intersects(aoi_box_utm):
                     continue
 
-                h_type = str(row_utm.get("highway", "road"))
+                h_raw = row_utm.get("highway")
+                h_type = str(h_raw) if (h_raw is not None and str(h_raw).lower() != "nan") else "road"
                 osm_id = str(row_utm.get("osmid", "")) or str(row_utm.name)
-                name = str(row_utm.get("name", "")) if row_utm.get("name") is not None else None
+                n_raw = row_utm.get("name")
+                name = str(n_raw) if (n_raw is not None and str(n_raw).lower() != "nan") else None
 
                 records.append(
                     {
@@ -208,6 +221,7 @@ def ingest_osm_layers(
                     conn.execute(insert_stmt, records)
                     results["roads"] = len(records)
     except Exception as e:
+        errors.append(f"roads: {e}")
         print(f"[WARN] Error fetching OSM roads for {aoi_id}: {e}", flush=True)
 
     # 3. BUILDINGS
@@ -235,9 +249,11 @@ def ingest_osm_layers(
                 if not row_utm.geometry.intersects(aoi_box_utm):
                     continue
 
-                b_type = str(row_utm.get("building", "yes"))
+                b_raw = row_utm.get("building")
+                b_type = str(b_raw) if (b_raw is not None and str(b_raw).lower() != "nan") else "yes"
                 osm_id = str(row_utm.get("osmid", "")) or str(row_utm.name)
-                name = str(row_utm.get("name", "")) if row_utm.get("name") is not None else None
+                n_raw = row_utm.get("name")
+                name = str(n_raw) if (n_raw is not None and str(n_raw).lower() != "nan") else None
                 area_sqm = float(row_utm.geometry.area)
 
                 records.append(
@@ -267,6 +283,7 @@ def ingest_osm_layers(
                     conn.execute(insert_stmt, records)
                     results["buildings"] = len(records)
     except Exception as e:
+        errors.append(f"buildings: {e}")
         print(f"[WARN] Error fetching OSM buildings for {aoi_id}: {e}", flush=True)
 
     return results

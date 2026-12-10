@@ -1,0 +1,159 @@
+src/agent/orchestrator.py:205: project_id = "proj_terrasql_demo"
+src/agent/terra_ai.py:218: project_id: Optional[str] = "proj_terrasql_demo",
+src/agent/tools.py:87: project_id = str(args.get("project_id") or "proj_terrasql_demo")
+src/agent/tools.py:192: project_id="proj_terrasql_demo",
+src/api/v2/aois.py:40: project_id: Optional[str] = "proj_terrasql_demo"
+src/api/v2/aois.py:101: project_id = payload.project_id or "proj_terrasql_demo"
+src/api/v2/aois.py:110: project_id=payload.project_id or "proj_terrasql_demo",
+src/api/v2/aois.py:132: project_id=payload.project_id or "proj_terrasql_demo",
+src/api/v2/aois.py:146: project_id=payload.project_id or "proj_terrasql_demo",
+src/api/v2/auth.py:93: INSERT INTO projects (id, name, description, owner_id, is_public_demo)
+src/api/v2/bookmarks.py:25: project_id: Optional[str] = "proj_terrasql_demo"
+src/api/v2/chat.py:24: project_id: Optional[str] = "proj_terrasql_demo"
+src/api/v2/chat.py:36: """List persisted Terra AI conversations scoped by user or active demo AOI."""
+src/api/v2/detection.py:57: project_id="proj_terrasql_demo",
+src/api/v2/detection.py:101: project_id="proj_terrasql_demo",
+src/api/v2/health.py:51: "allow_public_demo_reads": settings.ALLOW_PUBLIC_DEMO_READS,
+src/api/v2/imagery.py:169: "pid": aoi.project_id or "proj_terrasql_demo",
+src/api/v2/projects.py:45: """List workspace projects accessible to the current user (or public demo when unauthenticated)."""
+src/api/v2/projects.py:52: SELECT p.id, p.name, p.description, p.owner_id, p.is_public_demo,
+src/api/v2/projects.py:57: ORDER BY p.is_public_demo DESC, p.updated_at DESC;
+src/api/v2/projects.py:65: SELECT DISTINCT p.id, p.name, p.description, p.owner_id, p.is_public_demo,
+src/api/v2/projects.py:77: OR (p.is_public_demo = TRUE AND :allow_public = TRUE)
+src/api/v2/projects.py:78: ORDER BY p.is_public_demo DESC, p.updated_at DESC;
+src/api/v2/projects.py:81: {"uid": user.id, "allow_public": settings.ALLOW_PUBLIC_DEMO_READS},
+src/api/v2/projects.py:83: elif settings.ALLOW_PUBLIC_DEMO_READS:
+src/api/v2/projects.py:87: SELECT p.id, p.name, p.description, p.owner_id, p.is_public_demo,
+src/api/v2/projects.py:92: WHERE p.is_public_demo = TRUE
+src/api/v2/projects.py:107: "is_public_demo": bool(r.is_public_demo),
+src/api/v2/projects.py:133: INSERT INTO projects (id, name, description, owner_id, is_public_demo, default_aoi_id, workspace_state)
+src/api/v2/projects.py:164: "is_public_demo": False,
+src/api/v2/projects.py:184: SELECT id, name, description, owner_id, is_public_demo, default_aoi_id,
+src/api/v2/projects.py:223: "is_public_demo": bool(proj.is_public_demo),
+src/api/v2/projects.py:275: text("SELECT id, name, description, owner_id, is_public_demo, default_aoi_id, workspace_state, updated_at FROM projects WHERE id = :pid;"),
+src/api/v2/projects.py:286: "is_public_demo": bool(proj.is_public_demo),
+src/api/v2/projects.py:302: if project_id == "proj_terrasql_demo":
+src/api/v2/projects.py:303: raise HTTPException(status_code=403, detail="Cannot delete the built-in TerraSQL research demo workspace.")
+src/api/v2/saved_items.py:27: project_id: Optional[str] = "proj_terrasql_demo"
+src/api/v2/saved_items.py:35: project_id: Optional[str] = "proj_terrasql_demo"
+src/api/v1_compat.py:39: project_id: Optional[str] = Field(default="proj_terrasql_demo", description="Parent project ID")
+src/api/v1_compat.py:122: project_id = payload.project_id or "proj_terrasql_demo"
+src/auth/dependencies.py:105: text("SELECT id, owner_id, is_public_demo FROM projects WHERE id = :pid;"),
+src/auth/dependencies.py:125: if proj.is_public_demo and min_permission == "viewer" and settings.ALLOW_PUBLIC_DEMO_READS:
+src/auth/dependencies.py:141: """Return the set of AOI IDs the current user (or public demo session) may access."""
+src/auth/dependencies.py:158: OR (COALESCE(p.is_public_demo, FALSE) = TRUE AND :allow_public = TRUE)
+src/auth/dependencies.py:163: {"uid": user.id, "allow_public": settings.ALLOW_PUBLIC_DEMO_READS},
+src/auth/dependencies.py:167: # Anonymous access permitted ONLY for public demo AOIs when enabled
+src/auth/dependencies.py:168: if settings.ALLOW_PUBLIC_DEMO_READS:
+src/auth/dependencies.py:175: WHERE p.is_public_demo = TRUE
+src/auth/dependencies.py:193: COALESCE(p.is_public_demo, FALSE) AS is_public_demo
+src/auth/dependencies.py:213: if not require_write and row.owner_id is None and settings.ALLOW_PUBLIC_DEMO_READS:
+src/ingestion/aoi_service.py:36: project_id: Optional[str] = "proj_terrasql_demo",
+src/ingestion/aoi_service.py:84: "project_id": project_id or "proj_terrasql_demo",
+src/ingestion/aoi_service.py:111: project_id: Optional[str] = "proj_terrasql_demo",
+src/ingestion/aoi_service.py:192: "pid": project_id or "proj_terrasql_demo",
+src/ingestion/aoi_service.py:256: project_id: Optional[str] = "proj_terrasql_demo",
+src/ingestion/aoi_service.py:297: "pid": project_id or "proj_terrasql_demo",
+src/ingestion/aoi_service.py:328: project_id: Optional[str] = "proj_terrasql_demo",
+src/ingestion/aoi_service.py:361: "pid": project_id or "proj_terrasql_demo",
+src/services/report_generator.py:12: from reportlab.lib.styles import getSampleStyleSheet
+src/services/report_generator.py:144: styles = getSampleStyleSheet()
+src/spatial/advanced_ops.py:26: """Strictly verify a real single-band elevation / DEM GeoTIFF exists; never fake terrain from RGB imagery."""
+src/spatial/advanced_ops.py:112: project_id = aoi_row.project_id or "proj_terrasql_demo"
+src/spatial/vector_ops.py:69: project_id: Optional[str] = "proj_terrasql_demo",
+src/spatial/vector_ops.py:94: "pid": project_id or "proj_terrasql_demo",
+src/spatial/vector_ops.py:160: project_id = aoi_row.project_id or "proj_terrasql_demo"
+src/topology/postgis_ingestor.py:93: project_id: Optional[str] = "proj_terrasql_demo",
+src/vision/detection_service.py:101: project_id = aoi_row.project_id or "proj_terrasql_demo"
+src/config.py:13: """Portably locate a usable GRASS GIS 8 executable without hardcoded user paths."""
+src/config.py:80: ALLOW_PUBLIC_DEMO_READS: bool = True
+src/config.py:118: def replace_placeholder_jwt_secret(cls, value: str) -> str:
+frontend/src/app/pages/ExportsPage.tsx:294: placeholder="Report title..."
+frontend/src/app/pages/ProjectsPage.tsx:216: {p.is_public_demo && <Badge variant="emerald">Public Demo</Badge>}
+frontend/src/app/pages/ProjectsPage.tsx:258: placeholder="Project title..."
+frontend/src/app/pages/ProjectsPage.tsx:265: placeholder="Description..."
+frontend/src/app/pages/ProjectsPage.tsx:289: placeholder="Collaborator username or email..."
+frontend/src/app/pages/ProjectsPage.tsx:326: placeholder="Save latest spatial query as..."
+frontend/src/app/pages/ProjectsPage.tsx:375: placeholder="Annotation label (uses map drawn geometry)..."
+frontend/src/app/pages/ProjectsPage.tsx:383: placeholder="Field notes..."
+frontend/src/components/common/CommandPalette.tsx:157: placeholder="Jump to AOI, workspace view, map mode, or settings..."
+frontend/src/components/common/CommandPalette.tsx:158: className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
+frontend/src/components/layout/BottomDrawer.tsx:113: placeholder="Filter rows..."
+frontend/src/components/layout/RightAssistantRail.tsx:472: placeholder={`Ask Terra AI about ${activeAoiId}...`}
+frontend/src/components/layout/RightAssistantRail.tsx:511: placeholder="Ask about spatial proximity, feature counts, areas, or attributes..."
+frontend/src/components/layout/RightAssistantRail.tsx:512: className="w-full resize-none rounded-md border border-slate-300 bg-slate-50 p-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+frontend/src/components/layout/TopBar.tsx:86: <option value="proj_terrasql_demo">Public Research Workspace</option>
+frontend/src/features/detection/DetectionPanel.tsx:221: placeholder="Custom classes (comma separated)..."
+frontend/src/features/imagery/ImageryPanel.tsx:310: placeholder="Vector layer title..."
+frontend/src/features/map/CesiumMapView.tsx:42: sampleTerrainMostDetailed,
+frontend/src/features/map/CesiumMapView.tsx:51: type ElevationSample,
+frontend/src/features/map/CesiumMapView.tsx:119: const [elevationSamples, setElevationSamples] = useState<ElevationSample[]>([]);
+frontend/src/features/map/CesiumMapView.tsx:717: const sampleCount = 20;
+frontend/src/features/map/CesiumMapView.tsx:720: for (let i = 0; i <= sampleCount; i++) {
+frontend/src/features/map/CesiumMapView.tsx:721: const t = i / sampleCount;
+frontend/src/features/map/CesiumMapView.tsx:727: let sampled = cartos;
+frontend/src/features/map/CesiumMapView.tsx:731: sampled = await sampleTerrainMostDetailed(viewer.terrainProvider, cartos);
+frontend/src/features/map/CesiumMapView.tsx:737: setElevationSamples(
+frontend/src/features/map/CesiumMapView.tsx:738: sampled.map((c, idx) => ({
+frontend/src/features/map/CesiumMapView.tsx:739: distanceM: (totalDist * idx) / sampleCount,
+frontend/src/features/map/CesiumMapView.tsx:750: setElevationSamples([]);
+frontend/src/features/map/CesiumMapView.tsx:914: placeholder="aoi_slug (e.g. rotterdam_port)"
+frontend/src/features/map/CesiumMapView.tsx:922: placeholder="Descriptive AOI Name"
+frontend/src/features/map/CesiumMapView.tsx:1081: placeholder="Save current camera view..."
+frontend/src/features/map/CesiumMapView.tsx:1132: samples={elevationSamples}
+frontend/src/features/map/CesiumMapView.tsx:1134: onClose={() => setElevationSamples([])}
+frontend/src/features/map/ElevationProfileModal.tsx:5: export interface ElevationSample {
+frontend/src/features/map/ElevationProfileModal.tsx:13: samples: ElevationSample[];
+frontend/src/features/map/ElevationProfileModal.tsx:19: samples,
+frontend/src/features/map/ElevationProfileModal.tsx:23: if (samples.length === 0) return null;
+frontend/src/features/map/ElevationProfileModal.tsx:30: data: samples.map((s) => `${Math.round(s.distanceM)} m`),
+frontend/src/features/map/ElevationProfileModal.tsx:44: data: samples.map((s) => Number(s.elevationM.toFixed(2))),
+frontend/src/features/map/GlobalAoiModal.tsx:166: placeholder="e.g. 'Port of Rotterdam' or '13.0285, 77.5150'"
+frontend/src/features/map/GlobalAoiModal.tsx:208: placeholder="rotterdam_port"
+frontend/src/features/map/GlobalAoiModal.tsx:220: placeholder="Port of Rotterdam Oil Terminals"
+frontend/src/features/projects/AuthModal.tsx:102: placeholder="analyst or analyst@company.com"
+frontend/src/features/projects/AuthModal.tsx:117: placeholder="analyst@domain.com"
+frontend/src/features/projects/AuthModal.tsx:131: placeholder="geo_analyst"
+frontend/src/features/projects/AuthModal.tsx:143: placeholder="Optional"
+frontend/src/features/projects/AuthModal.tsx:161: placeholder="Minimum 8 characters"
+frontend/src/features/spatial-analysis/SpatialAnalysisPanel.tsx:224: placeholder={user ? "Optional saved layer name..." : "Sign in to persist output layers"}
+frontend/src/stores/useAuthStore.ts:8: activeProjectId: "proj_terrasql_demo",
+frontend/src/stores/useWorkspaceStore.ts:104: activeProjectId: "proj_terrasql_demo",
+frontend/src/types/api.ts:114: is_public_demo: boolean;
+frontend/src/types/api.ts:158: allow_public_demo_reads: boolean;
+frontend/src/types/generated-openapi.ts:256: * @description List workspace projects accessible to the current user (or public demo when unauthenticated).
+frontend/src/types/generated-openapi.ts:908: * @description List persisted Terra AI conversations scoped by user or active demo AOI.
+frontend/src/types/generated-openapi.ts:1280: * @default proj_terrasql_demo
+frontend/src/types/generated-openapi.ts:1347: * @default proj_terrasql_demo
+frontend/src/types/generated-openapi.ts:1395: * @default proj_terrasql_demo
+frontend/src/types/generated-openapi.ts:1434: * @default proj_terrasql_demo
+frontend/src/types/generated-openapi.ts:1545: * @default proj_terrasql_demo
+frontend/src/types/generated-openapi.ts:1795: * @default proj_terrasql_demo
+frontend/src/__tests__/apiClient.test.ts:5: afterEach(() => vi.unstubAllGlobals());
+frontend/src/__tests__/apiClient.test.ts:8: vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("Bad gateway", { status: 502 })));
+frontend/src/__tests__/apiClient.test.ts:13: vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:9: vi.mock("@/services/apiClient", () => ({
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:11: getHealth: vi.fn().mockResolvedValue({
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:21: listAois: vi.fn().mockResolvedValue([
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:32: listProjects: vi.fn().mockResolvedValue({
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:35: id: "proj_terrasql_demo",
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:37: description: "Demo",
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:39: is_public_demo: true,
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:49: listConversations: vi.fn().mockResolvedValue({ conversations: [] }),
+frontend/src/__tests__/WorkspaceFoundation.test.tsx:50: executeSpatialQuery: vi.fn().mockResolvedValue({
+migrations/versions/0001_terrasql_2_platform.py:57: is_public_demo  BOOLEAN NOT NULL DEFAULT FALSE,
+migrations/versions/0001_terrasql_2_platform.py:306: # 8. Backfill default demo workspace project + imagery_assets + cache hashes safely
+migrations/versions/0001_terrasql_2_platform.py:309: INSERT INTO projects (id, name, description, is_public_demo, default_aoi_id)
+migrations/versions/0001_terrasql_2_platform.py:311: 'proj_terrasql_demo',
+migrations/versions/0001_terrasql_2_platform.py:319: UPDATE aois SET project_id = 'proj_terrasql_demo' WHERE project_id IS NULL;
+migrations/versions/0001_terrasql_2_platform.py:320: UPDATE vlm_extracted_features SET project_id = 'proj_terrasql_demo' WHERE project_id IS NULL;
+migrations/versions/0001_terrasql_2_platform.py:386: :id, :aoi_id, 'proj_terrasql_demo', :provider, :gsd, :epsg, :fpath,
+scripts/setup_demo_aois.py:2: Script to set up, download, and ingest the two primary demo AOIs:
+scripts/setup_demo_aois.py:24: DEMO_AOIS = [
+scripts/setup_demo_aois.py:84: def setup_all_demo_aois() -> None:
+scripts/setup_demo_aois.py:86: print("           TERRASQL PHASE 1: DEMO AOI INGESTION PIPELINE         ", flush=True)
+scripts/setup_demo_aois.py:93: for info in DEMO_AOIS:
+scripts/setup_demo_aois.py:140: print("[SUCCESS] ALL DEMO AOIS SUCCESSFULLY INGESTED INTO POSTGIS!", flush=True)
+scripts/setup_demo_aois.py:145: setup_all_demo_aois()
+scripts/validate_env.py:26: print("[WARN] LLM_API_KEY is missing or placeholder in .env (fallback planner active)")
+scripts/verify_gate.py:48: return False, "LLM_API_KEY in .env is missing or set to placeholder value."

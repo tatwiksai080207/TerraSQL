@@ -8,6 +8,7 @@ import torch
 from PIL import Image
 from torchvision.ops import nms
 
+from src.config import settings
 from src.vision.vram_manager import free_vram, resolve_device, log_vram
 from src.vision.gdino_sam_detector import GroundingDINORunner, SAMRunner
 from src.vision.remoteclip_scorer import RemoteCLIPScorer
@@ -31,8 +32,8 @@ class TiledInferenceEngine:
         checkpoint_dir: str | Path = "./checkpoints",
         device: str = "auto",
         use_fp16: bool = True,
-        tile_size: int = 1024,
-        overlap: int = 128,
+        tile_size: int = 512,
+        overlap: int = 96,
         sam_chunk_size: int = 8,
         remoteclip_batch_size: int = 8,
     ) -> None:
@@ -90,13 +91,17 @@ class TiledInferenceEngine:
         geotiff_path: str | Path,
         target_label: str,
         output_dir: str | Path,
-        box_threshold: float = 0.18,
-        text_threshold: float = 0.18,
-        min_final_score: float = 0.25,
-        global_nms_iou: float = 0.4,
+        box_threshold: float = 0.12,
+        text_threshold: float = 0.12,
+        min_final_score: float = 0.22,
+        global_nms_iou: float = 0.35,
         negatives: Optional[List[str]] = None,
+        aoi_id: Optional[str] = None,
+        save_crops: bool = True,
     ) -> Dict[str, Any]:
         """Execute the 4-pass sequential extraction pipeline over an input GeoTIFF."""
+        import time
+        t_start = time.perf_counter()
         geotiff_path = Path(geotiff_path)
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -111,6 +116,22 @@ class TiledInferenceEngine:
                 rgb_arr = np.transpose(raw_data, (1, 2, 0))
             else:
                 rgb_arr = np.repeat(raw_data[0][:, :, np.newaxis], 3, axis=2)
+
+        if rgb_arr.dtype != np.uint8:
+            arr_f = rgb_arr.astype(np.float32)
+            out_rgb = np.zeros_like(arr_f, dtype=np.uint8)
+            for ch in range(arr_f.shape[2]):
+                band_ch = arr_f[:, :, ch]
+                finite = band_ch[np.isfinite(band_ch)]
+                if finite.size == 0:
+                    continue
+                p2, p98 = np.percentile(finite, [2, 98])
+                if p98 <= p2:
+                    p2, p98 = float(np.min(finite)), float(np.max(finite))
+                if p98 > p2:
+                    scaled = np.clip((band_ch - p2) / (p98 - p2), 0.0, 1.0) * 255.0
+                    out_rgb[:, :, ch] = np.nan_to_num(scaled, nan=0.0).astype(np.uint8)
+            rgb_arr = out_rgb
 
         full_image = Image.fromarray(rgb_arr)
         tile_coords = self._generate_tile_coords(full_w, full_h)
@@ -131,6 +152,8 @@ class TiledInferenceEngine:
                     target_label=target_label,
                     box_threshold=box_threshold,
                     text_threshold=text_threshold,
+                    max_boxes=64,
+                    max_box_area_ratio=0.18,
                 )
                 if preds:
                     tile_detections.append({
@@ -232,11 +255,16 @@ class TiledInferenceEngine:
         keep_indices = nms(boxes_tensor, scores_tensor, iou_threshold=global_nms_iou).tolist()
         surviving = [all_candidates[i] for i in keep_indices]
 
-        # Stitch full georeferenced binary mask
+        # Stitch full georeferenced binary mask & save per-object crop thumbnails
         full_mask = np.zeros((full_h, full_w), dtype=np.uint8)
         detections_meta: List[Dict[str, Any]] = []
+        safe_label = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in target_label.strip().lower()).strip("_") or "object"
+        crops_subdir = Path(settings.CROPS_DIR) / (aoi_id or geotiff_path.stem)
+        if save_crops:
+            crops_subdir.mkdir(parents=True, exist_ok=True)
 
-        for det in surviving:
+        transform = profile["transform"]
+        for det_idx, det in enumerate(surviving):
             tx1, ty1, tx2, ty2 = det["tile_coords"]
             m = det["mask"]
             mh, mw = m.shape
@@ -244,8 +272,37 @@ class TiledInferenceEngine:
             sub_target = full_mask[ty1 : ty1 + mh, tx1 : tx1 + mw]
             sub_target[m] = 255
 
+            bx1, by1, bx2, by2 = [float(v) for v in det["global_box"]]
+            wx1, wy1 = transform * (bx1, by1)
+            wx2, wy2 = transform * (bx2, by2)
+            world_bbox = [
+                round(min(wx1, wx2), 3),
+                round(min(wy1, wy2), 3),
+                round(max(wx1, wx2), 3),
+                round(max(wy1, wy2), 3),
+            ]
+
+            crop_rel_path: Optional[str] = None
+            if save_crops:
+                bw = max(bx2 - bx1, 1.0)
+                bh = max(by2 - by1, 1.0)
+                pad_x = bw * 0.18
+                pad_y = bh * 0.18
+                cx1 = max(0, int(round(bx1 - pad_x)))
+                cy1 = max(0, int(round(by1 - pad_y)))
+                cx2 = min(full_w, int(round(bx2 + pad_x)))
+                cy2 = min(full_h, int(round(by2 + pad_y)))
+                if cx2 > cx1 and cy2 > cy1:
+                    crop_img = full_image.crop((cx1, cy1, cx2, cy2))
+                    crop_img.thumbnail((256, 256), Image.Resampling.LANCZOS)
+                    crop_file = crops_subdir / f"{safe_label}_{det_idx:04d}.png"
+                    crop_img.save(crop_file, format="PNG")
+                    crop_rel_path = str(crop_file).replace("\\", "/")
+
             detections_meta.append({
                 "box": [round(v, 2) for v in det["global_box"]],
+                "world_bbox": world_bbox,
+                "crop_path": crop_rel_path,
                 "score": round(det["score"], 4),
                 "gdino_score": round(det["gdino_score"], 4),
                 "sam_iou": round(det["sam_iou"], 4),
@@ -278,12 +335,21 @@ class TiledInferenceEngine:
         with open(json_out_path, "w", encoding="utf-8") as f:
             json.dump(meta_payload, f, indent=2)
 
-        print(f"[TiledInference] Successfully stitched {len(surviving)} detections to {mask_out_path}")
+        inference_sec = round(time.perf_counter() - t_start, 3)
+        mean_conf = round(float(np.mean([d["score"] for d in detections_meta])), 4) if detections_meta else 0.0
+        mean_gdino = round(float(np.mean([d["gdino_score"] for d in detections_meta])), 4) if detections_meta else 0.0
+        mean_clip = round(float(np.mean([d["remoteclip_prob"] for d in detections_meta])), 4) if detections_meta else 0.0
+
+        print(f"[TiledInference] Successfully stitched {len(surviving)} detections to {mask_out_path} in {inference_sec:.2f}s")
         return {
             "mask_path": str(mask_out_path),
             "json_path": str(json_out_path),
             "detections_count": len(surviving),
             "detections": detections_meta,
+            "inference_sec": inference_sec,
+            "mean_confidence": mean_conf,
+            "mean_gdino_score": mean_gdino,
+            "mean_remoteclip_prob": mean_clip,
         }
 
     def _save_empty_result(

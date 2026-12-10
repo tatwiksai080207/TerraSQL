@@ -1,10 +1,12 @@
 from __future__ import annotations
 import sys
+import uuid
 from pathlib import Path
 import fiona
 import geopandas as gpd
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 # Ensure project root is in python path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -12,8 +14,31 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.api.main import app
+from db.connection import get_admin_engine
+from src.auth.dependencies import AuthenticatedUser, get_current_user
+from src.config import settings
 
 client = TestClient(app)
+
+
+def test_api_offline_query_counts_existing_features(monkeypatch):
+    monkeypatch.setattr(settings, "LLM_API_KEY", "")
+    monkeypatch.setattr(settings, "LLM_PROVIDER", "groq")
+
+    count = client.post("/api/query", json={
+        "aoi_id": "houston_tanks",
+        "query": "How many storage tanks exist in houston_tanks?",
+    })
+    assert count.status_code == 200
+    assert count.json()["scalar_result"] >= 80
+
+    unsupported = client.post("/api/query", json={
+        "aoi_id": "houston_tanks",
+        "query": "How many storage tanks are within 150m of a waterway?",
+    })
+    assert unsupported.status_code == 200
+    assert unsupported.json()["scalar_result"] is None
+    assert "language model is unavailable" in unsupported.json()["execution_error"]
 
 
 def test_api_health_and_list_aois():
@@ -112,15 +137,24 @@ def test_api_geopackage_export(tmp_path: Path):
     print(f"GeoPackage verification passed: All 5 layers present, valid, and QGIS-ready.")
 
 
-def test_api_create_aoi():
+def test_api_create_aoi(monkeypatch):
     """Verify registering a new AOI via REST API."""
     payload = {
-        "aoi_id": "test_gulf_solar",
+        "aoi_id": f"pytest_gulf_solar_{uuid.uuid4().hex[:8]}",
         "name": "Gulf Solar Test Facility",
         "bbox": [-95.10, 29.80, -95.05, 29.85],
     }
+    assert client.post("/api/aois/create", json=payload).status_code == 401
+    admin = AuthenticatedUser(id="pytest-admin", email="admin@test.local", username="admin", role="admin")
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: admin)
     resp = client.post("/api/aois/create", json=payload)
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["status"] == "success"
-    assert data["utm_epsg"] == 32615
+    try:
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["status"] == "success"
+        assert data["utm_epsg"] == 32615
+        assert client.post("/api/aois/create", json=payload).status_code == 409
+        assert client.post("/api/v2/aois", json=payload).status_code == 409
+    finally:
+        with get_admin_engine().begin() as conn:
+            conn.execute(text("DELETE FROM aois WHERE aoi_id = :id"), {"id": payload["aoi_id"]})

@@ -1,0 +1,586 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/aois",
+    "summary": "List Aois",
+    "tags": [
+      "TerraSQL v1 Compatibility"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/aois/create",
+    "summary": "Create Aoi",
+    "tags": [
+      "TerraSQL v1 Compatibility"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/export/gpkg/{aoi_id}",
+    "summary": "Export Geopackage",
+    "tags": [
+      "TerraSQL v1 Compatibility"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/query",
+    "summary": "Execute Query",
+    "tags": [
+      "TerraSQL v1 Compatibility"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/analysis/catalog",
+    "summary": "List Spatial Analysis Catalog",
+    "tags": [
+      "GIS Spatial Analysis"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/analysis/run",
+    "summary": "Execute Spatial Analysis",
+    "tags": [
+      "GIS Spatial Analysis"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/analytics/{aoi_id}",
+    "summary": "Get Aoi Analytics",
+    "tags": [
+      "Analytics & Telemetry"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/annotations",
+    "summary": "List Annotations",
+    "tags": [
+      "Saved Queries & Annotations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/annotations",
+    "summary": "Create Annotation",
+    "tags": [
+      "Saved Queries & Annotations"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/annotations/{ann_id}",
+    "summary": "Delete Annotation",
+    "tags": [
+      "Saved Queries & Annotations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/aois",
+    "summary": "Create And Ingest Aoi",
+    "tags": [
+      "Global AOIs, Geocoding & Uploads"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/aois/stac/search",
+    "summary": "Query Stac Catalog",
+    "tags": [
+      "Global AOIs, Geocoding & Uploads"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/aois/{aoi_id}",
+    "summary": "Delete Aoi",
+    "tags": [
+      "Global AOIs, Geocoding & Uploads"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/aois/{aoi_id}/status",
+    "summary": "Get Aoi Ingestion Status",
+    "tags": [
+      "Global AOIs, Geocoding & Uploads"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/aois/{aoi_id}/upload/geotiff",
+    "summary": "Upload Aoi Geotiff",
+    "tags": [
+      "Global AOIs, Geocoding & Uploads"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/aois/{aoi_id}/upload/vector",
+    "summary": "Upload Aoi Vector Layer",
+    "tags": [
+      "Global AOIs, Geocoding & Uploads"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/auth/login",
+    "summary": "Login User",
+    "tags": [
+      "Authentication"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/auth/me",
+    "summary": "Get Me",
+    "tags": [
+      "Authentication"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/auth/register",
+    "summary": "Register User",
+    "tags": [
+      "Authentication"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v2/auth/settings",
+    "summary": "Update User Settings",
+    "tags": [
+      "Authentication"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/bookmarks",
+    "summary": "List Bookmarks",
+    "tags": [
+      "Map Bookmarks"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/bookmarks",
+    "summary": "Create Bookmark",
+    "tags": [
+      "Map Bookmarks"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/bookmarks/{bookmark_id}",
+    "summary": "Delete Bookmark",
+    "tags": [
+      "Map Bookmarks"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/chat",
+    "summary": "Post Chat Turn",
+    "tags": [
+      "Terra AI Assistant"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/chat/stream",
+    "summary": "Stream Chat Turn",
+    "tags": [
+      "Terra AI Assistant"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/conversations",
+    "summary": "List Conversations",
+    "tags": [
+      "Terra AI Assistant"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/conversations/{conversation_id}",
+    "summary": "Delete Conversation",
+    "tags": [
+      "Terra AI Assistant"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/conversations/{conversation_id}",
+    "summary": "Get Conversation Detail",
+    "tags": [
+      "Terra AI Assistant"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/crops/{aoi_id}/{filename}",
+    "summary": "Get Detection Crop",
+    "tags": [
+      "Vision Inspection"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/detection/batch",
+    "summary": "Dispatch Batch Detection",
+    "tags": [
+      "Vision AI Detection"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/detection/cache/{aoi_id}",
+    "summary": "Invalidate Detection Cache",
+    "tags": [
+      "Vision AI Detection"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/detection/cache/{aoi_id}",
+    "summary": "Get Aoi Detection Cache",
+    "tags": [
+      "Vision AI Detection"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/detection/run",
+    "summary": "Dispatch Detection",
+    "tags": [
+      "Vision AI Detection"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/exports/{aoi_id}",
+    "summary": "Download Exported Dataset",
+    "tags": [
+      "Exports & Scientific Reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/features/{aoi_id}",
+    "summary": "List Aoi Features",
+    "tags": [
+      "Feature Review & Manual Editing"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/features/{aoi_id}",
+    "summary": "Add Manual Feature",
+    "tags": [
+      "Feature Review & Manual Editing"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/features/{aoi_id}/deduplicate",
+    "summary": "Deduplicate Overlapping Features",
+    "tags": [
+      "Feature Review & Manual Editing"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/features/{feature_id}",
+    "summary": "Delete Feature",
+    "tags": [
+      "Feature Review & Manual Editing"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v2/features/{feature_id}",
+    "summary": "Update Feature",
+    "tags": [
+      "Feature Review & Manual Editing"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/geocode",
+    "summary": "Search Places",
+    "tags": [
+      "Global AOIs, Geocoding & Uploads"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/health",
+    "summary": "V2 Health",
+    "tags": [
+      "System & Health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/imagery/artifacts/{aoi_id}/{filename}",
+    "summary": "Serve Spectral Artifact",
+    "tags": [
+      "Historical Imagery & Remote Sensing"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/imagery/{aoi_id}",
+    "summary": "List Aoi Imagery Assets",
+    "tags": [
+      "Historical Imagery & Remote Sensing"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/imagery/{aoi_id}/change-detection",
+    "summary": "Run Change Detection",
+    "tags": [
+      "Historical Imagery & Remote Sensing"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/imagery/{aoi_id}/fetch-scene",
+    "summary": "Fetch And Attach Stac Scene",
+    "tags": [
+      "Historical Imagery & Remote Sensing"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/imagery/{imagery_id}/composite.png",
+    "summary": "Get False Color Composite",
+    "tags": [
+      "Historical Imagery & Remote Sensing"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/imagery/{imagery_id}/spectral-index",
+    "summary": "Compute Scene Spectral Index",
+    "tags": [
+      "Historical Imagery & Remote Sensing"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/jobs",
+    "summary": "List Background Jobs",
+    "tags": [
+      "Background Jobs & Events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/jobs/{job_id}",
+    "summary": "Get Job Status",
+    "tags": [
+      "Background Jobs & Events"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/jobs/{job_id}/cancel",
+    "summary": "Cancel Background Job",
+    "tags": [
+      "Background Jobs & Events"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/jobs/{job_id}/retry",
+    "summary": "Retry Background Job",
+    "tags": [
+      "Background Jobs & Events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/jobs/{job_id}/stream",
+    "summary": "Stream Job Events",
+    "tags": [
+      "Background Jobs & Events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/layers/{aoi_id}",
+    "summary": "List Aoi Layers",
+    "tags": [
+      "Map Layers & Vector Serving"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/layers/{aoi_id}/features",
+    "summary": "Get Layer Features Geojson",
+    "tags": [
+      "Map Layers & Vector Serving"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/layers/{layer_id}",
+    "summary": "Delete Custom Layer",
+    "tags": [
+      "Map Layers & Vector Serving"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v2/layers/{layer_id}",
+    "summary": "Update Custom Layer",
+    "tags": [
+      "Map Layers & Vector Serving"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/layers/{layer_id}/duplicate",
+    "summary": "Duplicate Custom Layer",
+    "tags": [
+      "Map Layers & Vector Serving"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/projects",
+    "summary": "List Projects",
+    "tags": [
+      "Projects & Workspaces"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/projects",
+    "summary": "Create Project",
+    "tags": [
+      "Projects & Workspaces"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/projects/{project_id}",
+    "summary": "Delete Project",
+    "tags": [
+      "Projects & Workspaces"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/projects/{project_id}",
+    "summary": "Get Project",
+    "tags": [
+      "Projects & Workspaces"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v2/projects/{project_id}",
+    "summary": "Update Project",
+    "tags": [
+      "Projects & Workspaces"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/projects/{project_id}/activity",
+    "summary": "Get Project Activity",
+    "tags": [
+      "Projects & Workspaces"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/projects/{project_id}/members",
+    "summary": "Share Project",
+    "tags": [
+      "Projects & Workspaces"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/reports/generate",
+    "summary": "Generate Report Endpoint",
+    "tags": [
+      "Exports & Scientific Reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/saved-queries",
+    "summary": "List Saved Queries",
+    "tags": [
+      "Saved Queries & Annotations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v2/saved-queries",
+    "summary": "Create Saved Query",
+    "tags": [
+      "Saved Queries & Annotations"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v2/saved-queries/{query_id}",
+    "summary": "Delete Saved Query",
+    "tags": [
+      "Saved Queries & Annotations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/system/config",
+    "summary": "Get Public System Config",
+    "tags": [
+      "System & Health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/tiles/{imagery_id}/metadata",
+    "summary": "Get Tile Metadata",
+    "tags": [
+      "Raster Tile Server"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/tiles/{imagery_id}/preview.png",
+    "summary": "Get Raster Preview Png",
+    "tags": [
+      "Raster Tile Server"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v2/tiles/{imagery_id}/{z}/{x}/{y}.png",
+    "summary": "Get Xyz Raster Tile",
+    "tags": [
+      "Raster Tile Server"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "summary": "Health Check",
+    "tags": [
+      "TerraSQL v1 Compatibility"
+    ]
+  }
+]

@@ -55,10 +55,13 @@ class GroundingDINORunner:
         text_threshold: float = 0.18,
         nms_iou: float = 0.5,
         max_boxes: int = 48,
+        max_box_area_ratio: float = 0.45,
+        min_box_px: float = 8.0,
     ) -> List[Dict[str, Any]]:
         """Predict bounding boxes for target label.
         
         Requires lowercase prompt ending with a period per GroundingDINO spec.
+        Filters out image-spanning background boxes and sub-pixel noise prior to NMS.
         """
         self.load()
         rgb = image.convert("RGB")
@@ -88,6 +91,23 @@ class GroundingDINORunner:
         boxes, scores = res["boxes"], res["scores"]
         if len(boxes) == 0:
             return []
+
+        # Drop whole-tile boxes and tiny noise fragments before NMS
+        img_w, img_h = rgb.size
+        tile_area = float(img_w * img_h)
+        widths = boxes[:, 2] - boxes[:, 0]
+        heights = boxes[:, 3] - boxes[:, 1]
+        areas = widths * heights
+        valid_mask = (
+            (areas <= max_box_area_ratio * tile_area)
+            & (widths >= min_box_px)
+            & (heights >= min_box_px)
+        )
+        boxes = boxes[valid_mask]
+        scores = scores[valid_mask]
+        if len(boxes) == 0:
+            return []
+
         keep = nms(boxes.float(), scores.float(), nms_iou)[:max_boxes]
         return [
             {"box": boxes[i].float().cpu().tolist(), "gdino_score": float(scores[i].item())}

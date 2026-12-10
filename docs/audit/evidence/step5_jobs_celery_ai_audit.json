@@ -1,0 +1,56 @@
+{
+  "redis_gpu_lock": {
+    "contention_blocked_error": "GPU lock busy in local process (audit_holder_1); timed out after 1.0s.",
+    "lock_reacquired_after_release": true,
+    "job_cancel_status": "cancelled"
+  },
+  "celery_solo": {
+    "ping": "[]",
+    "job_result": {
+      "worker_return": null,
+      "db_status": "completed",
+      "aoi_status": "ready"
+    }
+  },
+  "terra_ai_llm": {
+    "exact_db_tank_count": 83,
+    "turn1_summary": "Computed scalar result: 83.",
+    "turn1_scalar": 83,
+    "turn1_sql": "SELECT COUNT(DISTINCT id) AS storage_tank_count\nFROM vlm_extracted_features\nWHERE aoi_id = 'houston_tanks'\n  AND class_label = 'storage tank' LIMIT 1000",
+    "exact_db_gt800_count": 77,
+    "turn2_summary": "Filtered 77 extracted features in 'houston_tanks' matching area >= 800.0 m^2 and confidence >= 0.00.",
+    "turn2_rows": 77,
+    "turn2_sql": "SELECT id, class_label, confidence, area_sqm, cleaning_mode, ST_AsGeoJSON(geom_4326) AS geojson\n        FROM vlm_extracted_features\n        WHERE aoi_id = :aoi AND area_sqm >= :min_area AND confidence >= :min_conf\n        ORDER BY area_sqm DESC\n        LIMIT :lim",
+    "turn3_explain_tool": "none",
+    "turn3_explain_msg": "The system first accessed the extracted feature layer associated with the AOI 'houston_tanks', which contains polygon geometries for all detected storage tanks along with their area attributes and confidence scores. It then applied a filter using the 'filter_features' tool with a minimum area of 800 square meters (min_area_sqm: 800) and the default minimum confidence of 0.0 (min_confidence: 0). This operation retained only those tank polygons whose recorded area met or exceeded the threshold. After filtering, the remaining features were counted, resulting in 77 tanks that satisfy the size criterion. The count was returned as the scalar result.",
+    "turn4_gate_status": "confirmation_required",
+    "invalid_api_key_behavior": "Did not raise"
+  },
+  "global_aoi_e2e": {
+    "geocode_hits": 2,
+    "top_geocode": {
+      "display_name": "Santiago, Provincia de Santiago, Regi\u00f3n Metropolitana de Santiago, 8320000, Chile",
+      "lat": -33.4376995,
+      "lon": -70.6510671,
+      "bbox": [
+        -70.8110671,
+        -33.5976995,
+        -70.4910671,
+        -33.2776995
+      ],
+      "place_type": "city",
+      "provider": "nominatim_osm"
+    },
+    "santiago_utm_epsg": 32719,
+    "stac_scenes_found": 1069,
+    "ingested_aoi": {
+      "status": "ready",
+      "utm_epsg": 32719,
+      "has_raster_file": true,
+      "imagery_id": "img_audit_santiago_chile_9e3a9cab",
+      "gsd_meters": 9.946,
+      "osm_roads": 89,
+      "osm_buildings": 176
+    }
+  }
+}

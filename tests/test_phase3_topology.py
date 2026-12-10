@@ -120,19 +120,15 @@ def test_grass_cleaner_and_fallback(tmp_path: Path):
 
 
 def test_houston_tanks_end_to_end_ingestion(tmp_path: Path):
-    """Verify ingestion of Phase 2's Houston storage tank detections into PostGIS and check cache log."""
+    """Verify ingestion into PostGIS and check cache log using an isolated synthetic test label with cleanup."""
     engine = get_admin_engine()
     ingestor = PostGISTopologyIngestor(engine=engine)
+    test_label = "__pytest_synthetic_tank__"
 
-    # Load or generate clean polygon features over Houston Tanks AOI
-    # We create realistic storage tank geometries in Houston AOI bounds
-    # Houston tanks UTM 15N origin: approx (285645, 3289732)
+    # Synthetic squares purely for testing geometry repair, cache logging, and GIST indexing
     tanks_mask = np.zeros((600, 600), dtype=np.uint8)
-    # Tank 1 (diameter ~30m, 50x50 px circle/box)
     tanks_mask[100:150, 100:150] = 255
-    # Tank 2
     tanks_mask[200:250, 200:250] = 255
-    # Tank 3
     tanks_mask[300:350, 300:350] = 255
 
     transform = from_origin(286000.0, 3291000.0, 0.6, 0.6)
@@ -142,72 +138,87 @@ def test_houston_tanks_end_to_end_ingestion(tmp_path: Path):
 
     assert len(cleaned_records) == 3
 
-    # Ingest into PostGIS
-    res = ingestor.ingest_features(
-        aoi_id="houston_tanks",
-        class_label="storage tank",
-        extraction_mode="terrasql_hybrid",
-        cleaning_mode="python_morph",
-        cleaned_records=cleaned_records,
-        utm_epsg=32615,
-        confidence=0.89,
-        remoteclip_prob=0.85,
-        gdino_score=0.92,
-        inference_sec=2.45,
-        cleaning_sec=0.18,
-        invalid_raw_cnt=0,
-    )
+    try:
+        # Ingest synthetic test records under isolated test_label
+        res = ingestor.ingest_features(
+            aoi_id="houston_tanks",
+            class_label=test_label,
+            extraction_mode="terrasql_hybrid",
+            cleaning_mode="python_morph",
+            cleaned_records=cleaned_records,
+            utm_epsg=32615,
+            confidence=0.89,
+            remoteclip_prob=0.85,
+            gdino_score=0.92,
+            inference_sec=2.45,
+            cleaning_sec=0.18,
+            invalid_raw_cnt=0,
+        )
 
-    assert res["inserted_count"] == 3
+        assert res["inserted_count"] == 3
 
-    # Verify database state
-    with engine.connect() as conn:
-        # 1. Verify vlm_extracted_features
-        rows = conn.execute(
-            text("""
-                SELECT id, aoi_id, class_label, cleaning_mode, area_sqm, vertex_count, is_valid_geom,
-                       ST_GeometryType(geom_utm) AS type_utm,
-                       ST_GeometryType(geom_4326) AS type_4326,
-                       ST_SRID(geom_utm) AS srid_utm,
-                       ST_SRID(geom_4326) AS srid_4326
-                FROM vlm_extracted_features
-                WHERE aoi_id = 'houston_tanks' AND class_label = 'storage tank' AND cleaning_mode = 'python_morph';
-            """)
-        ).fetchall()
+        # Verify database state
+        with engine.connect() as conn:
+            # 1. Verify vlm_extracted_features
+            rows = conn.execute(
+                text("""
+                    SELECT id, aoi_id, class_label, cleaning_mode, area_sqm, vertex_count, is_valid_geom,
+                           ST_GeometryType(geom_utm) AS type_utm,
+                           ST_GeometryType(geom_4326) AS type_4326,
+                           ST_SRID(geom_utm) AS srid_utm,
+                           ST_SRID(geom_4326) AS srid_4326
+                    FROM vlm_extracted_features
+                    WHERE aoi_id = 'houston_tanks' AND class_label = :lbl AND cleaning_mode = 'python_morph';
+                """),
+                {"lbl": test_label},
+            ).fetchall()
 
-        assert len(rows) == 3
-        for row in rows:
-            assert row.aoi_id == "houston_tanks"
-            assert row.class_label == "storage tank"
-            assert row.is_valid_geom is True
-            assert row.type_utm == "ST_MultiPolygon"
-            assert row.type_4326 == "ST_MultiPolygon"
-            assert row.srid_utm == 0  # Local metric UTM coordinate space
-            assert row.srid_4326 == 4326  # Geographic WGS84 for GeoJSON mapping
+            assert len(rows) == 3
+            for row in rows:
+                assert row.aoi_id == "houston_tanks"
+                assert row.class_label == test_label
+                assert row.is_valid_geom is True
+                assert row.type_utm == "ST_MultiPolygon"
+                assert row.type_4326 == "ST_MultiPolygon"
+                assert row.srid_utm == 0
+                assert row.srid_4326 == 4326
 
-        # 2. Verify extraction_cache_log
-        log_entry = conn.execute(
-            text("""
-                SELECT feature_count, inference_sec, cleaning_sec, invalid_raw_cnt, invalid_cln_cnt
-                FROM extraction_cache_log
-                WHERE aoi_id = 'houston_tanks' AND class_label = 'storage tank' AND cleaning_mode = 'python_morph';
-            """)
-        ).fetchone()
+            # 2. Verify extraction_cache_log
+            log_entry = conn.execute(
+                text("""
+                    SELECT feature_count, inference_sec, cleaning_sec, invalid_raw_cnt, invalid_cln_cnt
+                    FROM extraction_cache_log
+                    WHERE aoi_id = 'houston_tanks' AND class_label = :lbl AND cleaning_mode = 'python_morph';
+                """),
+                {"lbl": test_label},
+            ).fetchone()
 
-        assert log_entry is not None
-        assert log_entry.feature_count == 3
-        assert log_entry.inference_sec == 2.45
+            assert log_entry is not None
+            assert log_entry.feature_count == 3
+            assert log_entry.inference_sec == 2.45
 
-        # 3. Verify GIST index spatial query health
-        spatial_hit_cnt = conn.execute(
-            text("""
-                SELECT count(*)
-                FROM vlm_extracted_features
-                WHERE aoi_id = 'houston_tanks'
-                  AND class_label = 'storage tank'
-                  AND ST_DWithin(geom_utm, ST_SetSRID(ST_Point(286060.0, 3290925.0), 0), 100.0);
-            """)
-        ).scalar()
+            # 3. Verify GIST index spatial query health
+            spatial_hit_cnt = conn.execute(
+                text("""
+                    SELECT count(*)
+                    FROM vlm_extracted_features
+                    WHERE aoi_id = 'houston_tanks'
+                      AND class_label = :lbl
+                      AND ST_DWithin(geom_utm, ST_SetSRID(ST_Point(286060.0, 3290925.0), 0), 100.0);
+                """),
+                {"lbl": test_label},
+            ).scalar()
 
-        assert spatial_hit_cnt >= 1, f"Expected at least 1 spatial index hit near Tank 1, got {spatial_hit_cnt}"
-        print(f"PostGIS verification passed: 3 features inserted, cache log verified, spatial GIST query hit {spatial_hit_cnt} features.")
+            assert spatial_hit_cnt >= 1, f"Expected at least 1 spatial index hit near Tank 1, got {spatial_hit_cnt}"
+            print(f"PostGIS verification passed: 3 synthetic test features verified and isolated ({spatial_hit_cnt} spatial hit).")
+    finally:
+        # Clean up isolated synthetic test rows so pytest never pollutes real AOI data
+        with engine.begin() as conn:
+            conn.execute(
+                text("DELETE FROM vlm_extracted_features WHERE class_label = :lbl"),
+                {"lbl": test_label},
+            )
+            conn.execute(
+                text("DELETE FROM extraction_cache_log WHERE class_label = :lbl"),
+                {"lbl": test_label},
+            )

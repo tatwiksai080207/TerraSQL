@@ -17,6 +17,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -43,7 +45,7 @@ def generate_rq1_plot(
     csv_path: Optional[Path] = None,
     out_path: Optional[Path] = None,
 ) -> Path:
-    """Generate RQ1 Vision Ablation Bar Chart (mIoU and F1-Score)."""
+    """Generate RQ1 mean IoU charts for the available benchmark runs."""
     if csv_path is None:
         csv_path = PROJECT_ROOT / "outputs" / "rq1_vision_benchmarks.csv"
         if not csv_path.exists():
@@ -55,43 +57,31 @@ def generate_rq1_plot(
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     if not csv_path.exists():
-        print(f"[Plots] Notice: '{csv_path}' not found yet. Using synthesized benchmark data for preview.")
-        data = {
-            "dataset": ["LoveDA", "LoveDA", "LoveDA", "DIOR", "DIOR", "DIOR"],
-            "mode": [
-                "remoteclip_sliding",
-                "gdino_sam",
-                "terrasql_hybrid",
-                "remoteclip_sliding",
-                "gdino_sam",
-                "terrasql_hybrid",
-            ],
-            "miou": [0.462, 0.684, 0.795, 0.518, 0.732, 0.841],
-            "f1": [0.581, 0.785, 0.876, 0.634, 0.829, 0.908],
-        }
-        df = pd.DataFrame(data)
-    else:
-        df = pd.read_csv(csv_path)
+        raise FileNotFoundError(f"Missing required RQ1 benchmark CSV: '{csv_path}'")
+    df = pd.read_csv(csv_path)
 
     set_publication_style()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5), dpi=300)
 
-    modes = ["remoteclip_sliding", "gdino_sam", "terrasql_hybrid"]
-    mode_labels = ["RemoteCLIP Sliding", "GroundingDINO + SAM", "TerraSQL Hybrid (Ours)"]
-    colors = ["#7f7f7f", "#1f77b4", "#2ca02c"]
-
-    # Panel 1: LoveDA
-    loveda_df = df[df["dataset"] == "LoveDA"]
-    if not loveda_df.empty:
-        vals = [
-            loveda_df.loc[loveda_df["mode"] == m, "miou"].iloc[0] * 100
-            for m in modes
-            if m in loveda_df["mode"].values
-        ]
-        bars = ax1.bar(mode_labels, vals, color=colors, width=0.55, edgecolor="#222222")
+    styles = {
+        "remoteclip_sliding": ("RemoteCLIP Sliding", "#7f7f7f"),
+        "gdino_sam": ("GroundingDINO + SAM", "#1f77b4"),
+        "terrasql_hybrid": ("TerraSQL Hybrid (Ours)", "#2ca02c"),
+    }
+    panels = (
+        (ax1, "LoveDA", "LoveDA Benchmark (0.3m GSD)"),
+        (ax2, "DIOR", "DIOR Benchmark (Storage Tanks & Infrastructure)"),
+    )
+    for ax, dataset, title in panels:
+        scores = df.loc[df["dataset"] == dataset].groupby("mode")["miou"].first()
+        entries = [(label, scores[mode] * 100, color) for mode, (label, color) in styles.items() if mode in scores]
+        bars = ax.bar(
+            [label for label, _, _ in entries], [value for _, value, _ in entries],
+            color=[color for _, _, color in entries], width=0.55, edgecolor="#222222",
+        )
         for bar in bars:
             yval = bar.get_height()
-            ax1.text(
+            ax.text(
                 bar.get_x() + bar.get_width() / 2.0,
                 yval + 1.2,
                 f"{yval:.1f}%",
@@ -100,35 +90,10 @@ def generate_rq1_plot(
                 fontweight="bold",
                 fontsize=9,
             )
-    ax1.set_title("LoveDA Benchmark (0.3m GSD)", fontsize=11, fontweight="bold", pad=10)
-    ax1.set_ylabel("Mean IoU (%)", fontsize=10)
-    ax1.set_ylim(0, 100)
-    ax1.grid(True, axis="y")
-
-    # Panel 2: DIOR
-    dior_df = df[df["dataset"] == "DIOR"]
-    if not dior_df.empty:
-        vals = [
-            dior_df.loc[dior_df["mode"] == m, "miou"].iloc[0] * 100
-            for m in modes
-            if m in dior_df["mode"].values
-        ]
-        bars = ax2.bar(mode_labels, vals, color=colors, width=0.55, edgecolor="#222222")
-        for bar in bars:
-            yval = bar.get_height()
-            ax2.text(
-                bar.get_x() + bar.get_width() / 2.0,
-                yval + 1.2,
-                f"{yval:.1f}%",
-                ha="center",
-                va="bottom",
-                fontweight="bold",
-                fontsize=9,
-            )
-    ax2.set_title("DIOR Benchmark (Storage Tanks & Infrastructure)", fontsize=11, fontweight="bold", pad=10)
-    ax2.set_ylabel("Mean IoU (%)", fontsize=10)
-    ax2.set_ylim(0, 100)
-    ax2.grid(True, axis="y")
+        ax.set_title(title, fontsize=11, fontweight="bold", pad=10)
+        ax.set_ylabel("Mean IoU (%)", fontsize=10)
+        ax.set_ylim(0, 100)
+        ax.grid(True, axis="y")
 
     plt.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
